@@ -227,16 +227,17 @@ function drawTotal(){
 const N={
  plaster:["Штукатурка на слой 10 мм",8.5,"кг/м²"],plasterBag:["Мешок штукатурки",30,"кг"],
  screed:["Стяжка на слой 10 мм",20,"кг/м²"],screedBag:["Мешок стяжки",40,"кг"],
- putty:["Шпаклёвка",1.2,"кг/м²"],puttyBag:["Мешок шпаклёвки",20,"кг"],
- primer:["Грунтовка",0.2,"л/м²"],paint:["Краска на 2 слоя",0.2,"л/м²"],
- tile:["Запас плитки",10,"%"],glue:["Плиточный клей",4,"кг/м²"],glueBag:["Мешок клея",25,"кг"],grout:["Затирка",0.4,"кг/м²"],
+ putty:["Шпаклёвка на 1 мм",1.2,"кг/м²"],puttyBag:["Мешок шпаклёвки",20,"кг"],
+ primer:["Грунтовка",0.2,"л/м²"],paint:["Краска на 2 слоя",0.25,"л/м²"],
+ tile:["Запас плитки",10,"%"],glueMm:["Плиточный клей на 1 мм",1.3,"кг/м²"],glueT:["Слой плиточного клея",4,"мм"],glueBag:["Мешок клея",25,"кг"],
+ tileA:["Длина плитки",300,"мм"],tileB:["Ширина плитки",300,"мм"],tileC:["Толщина плитки",8,"мм"],joint:["Ширина шва",3,"мм"],
  lam:["Запас ламината",7,"%"],lamPack:["Упаковка ламината",2,"м²"],plinth:["Планка плинтуса",2.5,"м"],
- rollW:["Ширина обоев",1.06,"м"],rollL:["Длина рулона",10,"м"]
+ rollW:["Ширина обоев",1.06,"м"],rollL:["Длина рулона",10,"м"],rap:["Раппорт обоев",0,"см"]
 };
 let cfg={n:{},price:{}},view="el";
 try{const c=JSON.parse(localStorage.getItem(KEY+"-cfg"));if(c&&c.n&&c.price)cfg=c;const v=localStorage.getItem(KEY+"-view");if(["water","mat","fit"].includes(v))view=v}catch(e){}
-// Запас в процентах может быть нулевым, остальные нормы нет.
-const nv=k=>cfg.n[k]>0||(cfg.n[k]===0&&N[k][2]==="%")?cfg.n[k]:N[k][1];
+// Запас и раппорт могут быть нулевыми, остальные нормы нет.
+const nv=k=>cfg.n[k]>0||(cfg.n[k]===0&&(N[k][2]==="%"||N[k][1]===0))?cfg.n[k]:N[k][1];
 const saveCfg=()=>{try{localStorage.setItem(KEY+"-cfg",JSON.stringify(cfg));localStorage.setItem(KEY+"-view",view)}catch(e){}};
 const FL={none:"Не считать",lam:"Ламинат",tile:"Плитка"},WL={none:"Не считать",paint:"Краска",paper:"Обои",tile:"Плитка"},CL={none:"Не считать",paint:"Краска",stretch:"Натяжной"};
 const rnd=(x,k=2)=>+(+x).toFixed(k),fmt=x=>rnd(x,1).toLocaleString("ru-RU");
@@ -258,9 +259,11 @@ function mats(r){
  add("primer",((m.wl!=="none"||m.pl>0?wall:0)+ceil+(m.f==="tile"||m.sc>0?floor:0))*nv("primer"));
  if(m.wl==="paint")add("paintW",wall*nv("paint"));
  add("paintC",ceil*nv("paint"));
- if(m.wl==="paper"&&m.h>0){const n=Math.floor(nv("rollL")/(m.h+.1));if(n)add("paper",Math.ceil(Math.ceil(rnd(per/nv("rollW"),6))/n))}
+ if(m.wl==="paper"&&m.h>0){// Полоса с запасом 10 см, округлённая вверх до целого раппорта.
+  const rp=nv("rap")/100,st=rp?Math.ceil(rnd((m.h+.1)/rp,6))*rp:m.h+.1,n=Math.floor(rnd(nv("rollL")/st,6));if(n)add("paper",Math.ceil(Math.ceil(rnd(per/nv("rollW"),6))/n))}
  const tw_=m.wl==="tile"?wall:0,tf=m.f==="tile"?floor:0;
- add("tileW",tw_*tw);add("tileF",tf*tw);add("glue",(tw_+tf)*nv("glue"));add("grout",(tw_+tf)*nv("grout"));
+ add("tileW",tw_*tw);add("tileF",tf*tw);add("glue",(tw_+tf)*nv("glueMm")*nv("glueT"));// Затирка: (A+B)/(A·B) · толщина · шов · плотность 1,6.
+ const ta=nv("tileA"),tb=nv("tileB");add("grout",(tw_+tf)*(ta+tb)/(ta*tb)*nv("tileC")*nv("joint")*1.6);
  if(m.f==="lam"){add("lam",floor*(1+nv("lam")/100));add("under",floor*1.05)}
  if(m.f!=="none"&&m.wl!=="tile")add("plinth",Math.max(0,per-.9)*1.05);
  if(m.c==="stretch")add("stretch",floor);
