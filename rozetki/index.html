@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Розетки и выключатели</title>
+<meta name="claude:search" content="Калькулятор розеток и выключателей для дома. Добавляете комнаты, указываете тип и площадь, поправляете количество кнопками и получаете итог на весь дом. Простая страница с карточками комнат, удобная на телефоне.">
+<style>
+:root{color-scheme:light;--bg:#f3f5f4;--card:#fff;--ink:#1c2523;--mute:#5b6865;--line:#d5dcda;--acc:#0b6b5b;--soft:#e2efec}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#141918;--card:#1e2523;--ink:#e8eeec;--mute:#9daba7;--line:#35403d;--acc:#5cc4ae;--soft:#24372f}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#141918;--card:#1e2523;--ink:#e8eeec;--mute:#9daba7;--line:#35403d;--acc:#5cc4ae;--soft:#24372f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Segoe UI",system-ui,sans-serif}
+main{max-width:860px;margin:auto;padding:24px 16px 48px}
+h1{font-size:26px;margin:0 0 4px}h2{font-size:19px;margin:0 0 10px}
+p{margin:0 0 16px;color:var(--mute)}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:12px}
+.head{display:flex;gap:10px;align-items:end;flex-wrap:wrap}
+label{display:block;font-size:13px;color:var(--mute)}
+label.name{flex:1 1 170px}label.type{flex:1 1 170px}label.area{width:100px}
+input,select{display:block;width:100%;height:42px;margin-top:3px;padding:0 10px;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:7px}
+button{height:44px;padding:0 16px;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:7px;cursor:pointer}
+button.main{background:var(--acc);border-color:var(--acc);color:var(--card);font-weight:600}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.steps{display:flex;gap:12px 28px;flex-wrap:wrap;margin:14px 0 10px}
+.step>span{display:block;font-size:13px;color:var(--mute);margin-bottom:3px}
+.step div{display:flex;align-items:center}
+.step button{width:44px;padding:0;font-size:20px}
+.step output{width:44px;text-align:center;font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
+summary{cursor:pointer;color:var(--acc)}
+details ul{margin:8px 0 0;padding-left:20px}
+.warn{margin:8px 0 0;font-size:14px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;margin:4px 0 20px}
+table{width:100%;border-collapse:collapse}
+td{padding:8px 0;border-top:1px solid var(--line)}
+td:last-child{text-align:right;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.big td{font-size:20px;font-weight:600}
+#total{background:var(--soft)}#total .bar{margin:14px 0 0}
+</style>
+</head>
+<body>
+<main>
+<h1>Розетки и выключатели в доме</h1>
+<p>Добавьте комнаты и укажите площадь. Количество посчитается само, его можно поправить кнопками.</p>
+<noscript><section>Здесь открыт только просмотр файла, расчёт не работает. Откройте калькулятор в браузере по ссылке.</section></noscript>
+<div id="rooms"></div>
+<div class="bar"><button class="main" id="add">Добавить комнату</button><button id="reset">Вернуть пример</button></div>
+<section id="total"></section>
+<p>Нормы здесь ориентировочные, по удобству. Места и подключение согласуйте с электриком.</p>
+</main>
+<script>
+// s: где и сколько розеток; from/per: выше from м² +1 розетка на каждые per м²; g: групп света; p: мест включения
+const T={
+ bedroom:{n:"Спальня",s:[["У кровати, по 2 с каждой стороны",4],["ТВ или комод",2],["Свободная, для пылесоса",1]],from:12,per:6,g:1,p:2},
+ living:{n:"Гостиная",s:[["Зона ТВ",4],["У дивана",4],["Свободные",2]],from:18,per:6,g:2,p:1},
+ kitchen:{n:"Кухня",s:[["Над столешницей",4],["Холодильник",1],["Вытяжка",1],["Духовка",1],["Варочная панель или плита",1],["Посудомойка",1],["Обеденный стол",1]],from:12,per:6,g:2,p:1,w:"Электрической плите обычно нужно отдельное силовое подключение."},
+ child:{n:"Детская",s:[["Письменный стол",4],["У кровати",2],["Свободные",2]],from:12,per:6,g:1,p:1,w:"Берите розетки с защитными шторками."},
+ office:{n:"Кабинет",s:[["Рабочий стол",6],["Свободные",2]],from:12,per:6,g:1,p:1},
+ bath:{n:"Ванная",s:[["У зеркала",1],["Стиральная машина",1],["Бойлер или полотенцесушитель",1]],g:2,p:1,w:"Розетки влагозащищённые, не ближе 60 см от ванны и душа, через УЗО. Выключатель удобнее снаружи."},
+ wc:{n:"Туалет",s:[["Запасная",1]],g:1,p:1},
+ hall:{n:"Коридор, прихожая",s:[["Свободные",2],["Роутер",1],["Домофон или сигнализация",1]],from:10,per:6,g:1,p:2},
+ stairs:{n:"Лестница",s:[["Для уборки",1]],g:1,p:2},
+ boiler:{n:"Котельная",s:[["Котёл",1],["Насос",1],["Свободные",2]],g:1,p:1},
+ garage:{n:"Гараж",s:[["Верстак",2],["Свободные",2]],from:20,per:10,g:1,p:1},
+ outside:{n:"Терраса, улица",s:[["Свободные",2]],g:1,p:1,w:"Розетки уличные, с крышкой (IP44 и выше), через УЗО."}
+};
+const KEY="rozetki-v1",$=id=>document.getElementById(id);
+const mk=(type,area)=>({type,name:T[type].n,area,d:0,g:T[type].g,p:T[type].p});
+const demo=()=>[mk("hall",8),mk("kitchen",12),mk("living",20),mk("bedroom",14),mk("bath",5)];
+let rooms;
+try{rooms=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!Array.isArray(rooms)||!rooms.every(r=>r&&T[r.type]))rooms=demo();
+
+function places(r){
+ const t=T[r.type],a=t.s.map(x=>[...x]);
+ const more=t.per?Math.ceil(Math.max(0,r.area-t.from)/t.per):0;
+ if(more)a.push(["Дополнительно на большую площадь",more]);
+ if(r.d)a.push(["Ваша поправка",r.d]);
+ return a;
+}
+const sockets=r=>places(r).reduce((s,x)=>s+x[1],0);
+// На каждом месте стоят двухклавишные плюс одноклавишный при нечётном числе групп.
+function switches(r){
+ const o={};if(!r.g)return o;
+ for(let i=0;i<r.p;i++){
+  const kind=r.p===1?"Выключатель":(i<2?"Проходной выключатель":"Перекрёстный выключатель");
+  const two=Math.floor(r.g/2),one=r.g%2;
+  if(two)o[kind+", 2 клавиши"]=(o[kind+", 2 клавиши"]||0)+two;
+  if(one)o[kind+", 1 клавиша"]=(o[kind+", 1 клавиша"]||0)+1;
+ }
+ return o;
+}
+const sum=o=>Object.values(o).reduce((a,b)=>a+b,0);
+function totals(){
+ const k={};let s=0;
+ rooms.forEach(r=>{s+=sockets(r);for(const [n,c] of Object.entries(switches(r)))k[n]=(k[n]||0)+c});
+ return{s,k,sw:sum(k)};
+}
+function el(tag,props,...kids){const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e}
+function stepper(title,val,fn){
+ const b=(t,n,l)=>el("button",{textContent:t,ariaLabel:title+": "+l,onclick:()=>{fn(n);draw()}});
+ return el("div",{className:"step"},el("span",{textContent:title}),el("div",{},b("−",-1,"меньше"),el("output",{textContent:val}),b("+",1,"больше")));
+}
+function body(r){
+ const box=el("div",{});
+ box.append(el("div",{className:"steps"},
+  stepper("Розетки",sockets(r),n=>{if(sockets(r)+n>=0)r.d+=n}),
+  stepper("Группы света",r.g,n=>r.g=Math.min(6,Math.max(0,r.g+n))),
+  stepper("Мест включения",r.p,n=>r.p=Math.min(5,Math.max(1,r.p+n)))));
+ const ul=el("ul",{});
+ places(r).forEach(([n,c])=>ul.append(el("li",{textContent:n+": "+(n==="Ваша поправка"&&c>0?"+":"")+c})));
+ Object.entries(switches(r)).forEach(([n,c])=>ul.append(el("li",{textContent:n+": "+c})));
+ box.append(el("details",{open:!!r.open,ontoggle(){r.open=this.open}},el("summary",{textContent:"Что и где ставить"}),ul));
+ if(T[r.type].w)box.append(el("p",{className:"warn",textContent:T[r.type].w}));
+ return box;
+}
+function drawTotal(){
+ const t=totals(),tb=el("table",{});
+ const row=(n,c,big)=>tb.append(el("tr",{className:big?"big":""},el("td",{textContent:n}),el("td",{textContent:c+" шт."})));
+ row("Розетки",t.s,1);row("Выключатели",t.sw,1);
+ Object.entries(t.k).sort().forEach(([n,c])=>row(n,c));
+ row("Подрозетники",t.s+t.sw);
+ const copy=el("button",{className:"main",textContent:"Скопировать список",onclick:async()=>{
+  const lines=rooms.map(r=>`${r.name}: розеток ${sockets(r)}, выключателей ${sum(switches(r))}`);
+  lines.push("","Всего розеток: "+t.s,"Всего выключателей: "+t.sw,...Object.entries(t.k).sort().map(([n,c])=>`  ${n}: ${c}`),"Подрозетников: "+(t.s+t.sw));
+  try{await navigator.clipboard.writeText(lines.join("\n"));copy.textContent="Скопировано"}catch(e){copy.textContent="Не удалось скопировать"}
+ }});
+ $("total").replaceChildren(el("h2",{textContent:"Итого на дом"}),tb,el("div",{className:"bar"},copy));
+ try{localStorage.setItem(KEY,JSON.stringify(rooms))}catch(e){}
+}
+function draw(){
+ $("rooms").replaceChildren(...rooms.map((r,i)=>{
+  let b=body(r);
+  const refresh=()=>{const n=body(r);b.replaceWith(n);b=n;drawTotal()};
+  const sel=el("select",{onchange(){const old=T[r.type].n,t=T[this.value];if(r.name===old)r.name=t.n;Object.assign(r,{type:this.value,d:0,g:t.g,p:t.p});draw()}},
+   ...Object.entries(T).map(([k,t])=>el("option",{value:k,textContent:t.n})));
+  sel.value=r.type;
+  return el("section",{},el("div",{className:"head"},
+   el("label",{className:"name"},"Название",el("input",{value:r.name,oninput(){r.name=this.value;drawTotal()}})),
+   el("label",{className:"type"},"Тип",sel),
+   el("label",{className:"area"},"Площадь, м²",el("input",{type:"number",min:0,max:500,step:"any",value:r.area,oninput(){r.area=Math.min(500,Math.max(0,+this.value||0));if(sockets(r)<0)r.d-=sockets(r);refresh()}})),
+   el("button",{className:"del",textContent:"Удалить",onclick:()=>{rooms.splice(i,1);draw()}})),b);
+ }));
+ drawTotal();
+}
+$("add").onclick=()=>{rooms.push(mk("bedroom",12));draw();$("rooms").lastChild.scrollIntoView({block:"center"})};
+let sure=0;
+$("reset").onclick=function(){
+ const done=()=>{clearTimeout(sure);sure=0;this.textContent="Вернуть пример"};
+ if(sure){done();rooms=demo();draw()}
+ else{this.textContent="Заменить мои комнаты?";sure=setTimeout(done,4000)}
+};
+const hot=window.claude?.hot;
+hot?.snapshot(()=>({rooms}));
+const start=d=>{if(Array.isArray(d?.rooms)&&d.rooms.every(r=>r&&T[r.type]))rooms=d.rooms;draw()};
+hot?.ready?hot.ready(start):start(hot?.data);
+</script>
+</body>
+</html>
