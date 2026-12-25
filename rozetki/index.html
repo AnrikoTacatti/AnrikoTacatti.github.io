@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Розетки и выключатели</title>
-<meta name="claude:search" content="Калькулятор розеток и выключателей для дома. Добавляете комнаты, указываете тип и площадь, поправляете количество кнопками и получаете итог на весь дом. Простая страница с карточками комнат, удобная на телефоне.">
+<meta name="claude:search" content="Калькулятор розеток и выключателей для дома. Добавляете комнаты, указываете тип и площадь, отмечаете электроприборы, поправляете количество кнопками и получаете итог на весь дом. Простая страница с карточками комнат, удобная на телефоне.">
 <style>
 :root{color-scheme:light;--bg:#f3f5f4;--card:#fff;--ink:#1c2523;--mute:#5b6865;--line:#d5dcda;--acc:#0b6b5b;--soft:#e2efec}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#141918;--card:#1e2523;--ink:#e8eeec;--mute:#9daba7;--line:#35403d;--acc:#5cc4ae;--soft:#24372f}}
@@ -28,6 +28,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .step button{width:44px;padding:0;font-size:20px}
 .step output{width:44px;text-align:center;font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
 summary{cursor:pointer;color:var(--acc)}
+details{margin-top:4px}summary{padding:8px 0}
+.ap{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:0 16px}
+.ap label{display:flex;align-items:center;gap:10px;min-height:44px;font-size:16px;color:var(--ink);cursor:pointer}
+.ap input{width:22px;height:22px;margin:0;flex:none;accent-color:var(--acc)}
 details ul,details ol{margin:8px 0 0;padding-left:22px}
 #help li{margin-bottom:5px}#help summary{font-weight:600}
 .warn{margin:8px 0 0;font-size:14px}
@@ -42,21 +46,23 @@ tr.big td{font-size:20px;font-weight:600}
 <body>
 <main>
 <h1>Розетки и выключатели в доме</h1>
-<p>Добавьте комнаты и укажите площадь. Количество посчитается само, его можно поправить кнопками.</p>
+<p>Добавьте комнаты, укажите площадь и отметьте технику. Количество посчитается само, его можно поправить кнопками.</p>
 <section><details id="help" open>
 <summary>Как пользоваться</summary>
 <ol>
 <li>Одна карточка ниже – это одна комната. Сейчас там дом для примера.</li>
 <li>Лишние комнаты удалите, недостающие добавьте кнопкой «Добавить комнату».</li>
 <li>В каждой комнате выберите тип и впишите площадь.</li>
+<li>Откройте «Электроприборы» и отметьте технику, которая стоит постоянно. На каждую добавится розетка.</li>
 <li>Внизу, в блоке «Итого на дом», будет готовый список.</li>
 </ol>
 <ul>
 <li><b>Розетки</b> считаются сами. Кнопками «+» и «−» можно изменить количество.</li>
+<li>Чайник, зарядки и другую мелочь отмечать не нужно, для них есть обычные розетки.</li>
 <li><b>Группы света</b> – сколько светильников включается отдельно. Одна люстра: 1. Люстра и отдельно подсветка: 2.</li>
 <li><b>Мест включения</b> – откуда включается свет. Только у двери: 1. У двери и у кровати: 2.</li>
 </ul>
-<p class="warn">Пример: спальня 14 м², одна люстра, выключатели у двери и у кровати. Получится 8 розеток и 2 выключателя.</p>
+<p class="warn">Пример: спальня 14 м² с телевизором, одна люстра, выключатели у двери и у кровати. Получится 8 розеток и 2 выключателя.</p>
 </details></section>
 <noscript><section>Здесь открыт только просмотр файла, расчёт не работает. Откройте калькулятор в браузере по ссылке.</section></noscript>
 <div id="rooms"></div>
@@ -66,30 +72,43 @@ tr.big td{font-size:20px;font-weight:600}
 </main>
 <script>
 // s: где и сколько розеток; from/per: выше from м² +1 розетка на каждые per м²; g: групп света; p: мест включения
+// Приборы: [название, 1 если мощный]. На каждый отмеченный прибор своя розетка.
+const A={
+ fridge:["Холодильник"],freezer:["Морозильник"],hood:["Вытяжка"],oven:["Духовка",1],hob:["Варочная панель или плита",1],dish:["Посудомойка",1],micro:["Микроволновка"],coffee:["Кофемашина"],filter:["Фильтр для воды"],grinder:["Измельчитель отходов"],
+ washer:["Стиральная машина",1],dryer:["Сушильная машина",1],boiler:["Бойлер",1],towel:["Полотенцесушитель"],fan:["Вентилятор вытяжной"],bidet:["Электронное биде"],
+ tv:["Телевизор"],box:["ТВ-приставка"],sound:["Саундбар или колонки"],router:["Роутер"],pc:["Второй компьютер"],printer:["Принтер"],
+ ac:["Кондиционер",1],heater:["Обогреватель",1],humid:["Увлажнитель"],aqua:["Аквариум"],fire:["Электрокамин",1],curtain:["Электрокарниз"],
+ intercom:["Домофон"],alarm:["Сигнализация"],vacuum:["Робот-пылесос"],
+ heat:["Котёл"],pump:["Насос"],well:["Насос скважины",1],gate:["Привод ворот"],car:["Зарядка электромобиля",1],compressor:["Компрессор",1],mower:["Газонокосилка"],grill:["Электрогриль",1]
+};
 const T={
- bedroom:{n:"Спальня",s:[["У кровати, по 2 с каждой стороны",4],["ТВ или комод",2],["Свободная, для пылесоса",1]],from:12,per:6,g:1,p:2},
- living:{n:"Гостиная",s:[["Зона ТВ",4],["У дивана",4],["Свободные",2]],from:18,per:6,g:2,p:1},
- kitchen:{n:"Кухня",s:[["Над столешницей",4],["Холодильник",1],["Вытяжка",1],["Духовка",1],["Варочная панель или плита",1],["Посудомойка",1],["Обеденный стол",1]],from:12,per:6,g:2,p:1,w:"Электрической плите обычно нужно отдельное силовое подключение."},
- child:{n:"Детская",s:[["Письменный стол",4],["У кровати",2],["Свободные",2]],from:12,per:6,g:1,p:1,w:"Берите розетки с защитными шторками."},
- office:{n:"Кабинет",s:[["Рабочий стол",6],["Свободные",2]],from:12,per:6,g:1,p:1},
- bath:{n:"Ванная",s:[["У зеркала",1],["Стиральная машина",1],["Бойлер или полотенцесушитель",1]],g:2,p:1,w:"Розетки влагозащищённые, не ближе 60 см от ванны и душа, через УЗО. Выключатель удобнее снаружи."},
- wc:{n:"Туалет",s:[["Запасная",1]],g:1,p:1},
- hall:{n:"Коридор, прихожая",s:[["Свободные",2],["Роутер",1],["Домофон или сигнализация",1]],from:10,per:6,g:1,p:2},
- stairs:{n:"Лестница",s:[["Для уборки",1]],g:1,p:2},
- boiler:{n:"Котельная",s:[["Котёл",1],["Насос",1],["Свободные",2]],g:1,p:1},
- garage:{n:"Гараж",s:[["Верстак",2],["Свободные",2]],from:20,per:10,g:1,p:1},
- outside:{n:"Терраса, улица",s:[["Свободные",2]],g:1,p:1,w:"Розетки уличные, с крышкой (IP44 и выше), через УЗО."}
+ bedroom:{n:"Спальня",s:[["У кровати, по 2 с каждой стороны",4],["Комод или туалетный стол",1],["Свободная, для пылесоса",1]],on:"tv".split(" ").filter(Boolean),a:"tv box ac heater humid curtain router".split(" "),from:12,per:6,g:1,p:2},
+ living:{n:"Гостиная",s:[["У дивана",4],["Свободные",2]],on:"tv box sound router".split(" ").filter(Boolean),a:"tv box sound router ac heater humid aqua fire curtain vacuum".split(" "),from:18,per:6,g:2,p:1},
+ kitchen:{n:"Кухня",s:[["Над столешницей",4],["Обеденный стол",1]],on:"fridge hood oven hob dish".split(" ").filter(Boolean),a:"fridge freezer hood oven hob dish micro coffee filter grinder washer boiler tv ac".split(" "),from:12,per:6,g:2,p:1,w:"Электрической плите обычно нужно отдельное силовое подключение."},
+ child:{n:"Детская",s:[["Письменный стол",4],["У кровати",2],["Свободные",2]],on:"".split(" ").filter(Boolean),a:"tv box ac heater humid aqua curtain".split(" "),from:12,per:6,g:1,p:1,w:"Берите розетки с защитными шторками."},
+ office:{n:"Кабинет",s:[["Рабочий стол",6],["Свободные",2]],on:"".split(" ").filter(Boolean),a:"pc printer router tv ac heater humid".split(" "),from:12,per:6,g:1,p:1},
+ bath:{n:"Ванная",s:[["У зеркала",1]],on:"washer boiler".split(" ").filter(Boolean),a:"washer dryer boiler towel heater fan".split(" "),g:2,p:1,w:"Розетки влагозащищённые, не ближе 60 см от ванны и душа, через УЗО. Выключатель удобнее снаружи."},
+ wc:{n:"Туалет",s:[["Запасная",1]],on:"".split(" ").filter(Boolean),a:"fan bidet boiler".split(" "),g:1,p:1},
+ hall:{n:"Коридор, прихожая",s:[["Свободные",2]],on:"router intercom".split(" ").filter(Boolean),a:"router intercom alarm vacuum fridge washer".split(" "),from:10,per:6,g:1,p:2},
+ stairs:{n:"Лестница",s:[["Для уборки",1]],on:"".split(" ").filter(Boolean),a:"router alarm".split(" "),g:1,p:2},
+ boiler:{n:"Котельная",s:[["Свободные",2]],on:"heat pump".split(" ").filter(Boolean),a:"heat pump well boiler washer dryer freezer filter".split(" "),g:1,p:1},
+ garage:{n:"Гараж",s:[["Верстак",2],["Свободные",2]],on:"".split(" ").filter(Boolean),a:"gate car compressor freezer heater pump".split(" "),from:20,per:10,g:1,p:1},
+ outside:{n:"Терраса, улица",s:[["Свободные",2]],on:"".split(" ").filter(Boolean),a:"gate grill mower pump tv".split(" "),g:1,p:1,w:"Розетки уличные, с крышкой (IP44 и выше), через УЗО."}
 };
 const KEY="rozetki-v1",$=id=>document.getElementById(id);
-const mk=(type,area)=>({type,name:T[type].n,area,d:0,g:T[type].g,p:T[type].p});
+const mk=(type,area)=>({type,name:T[type].n,area,d:0,g:T[type].g,p:T[type].p,ap:[...T[type].on]});
 const demo=()=>[mk("hall",8),mk("kitchen",12),mk("living",20),mk("bedroom",14),mk("bath",5)];
 let rooms;
 try{rooms=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!Array.isArray(rooms)||!rooms.every(r=>r&&T[r.type]))rooms=demo();
+// Комнаты, сохранённые до появления списка приборов, получают обычный набор.
+const norm=()=>rooms.forEach(r=>{r.ap=Array.isArray(r.ap)?r.ap.filter(k=>T[r.type].a.includes(k)):[...T[r.type].on]});
+norm();
 
 function places(r){
  const t=T[r.type],a=t.s.map(x=>[...x]);
  const more=t.per?Math.ceil(Math.max(0,r.area-t.from)/t.per):0;
+ T[r.type].a.forEach(k=>{if(r.ap.includes(k))a.push([A[k][0],1])});
  if(more)a.push(["Дополнительно на большую площадь",more]);
  if(r.d)a.push(["Ваша поправка",r.d]);
  return a;
@@ -123,6 +142,12 @@ function body(r){
   stepper("Розетки",sockets(r),n=>{if(sockets(r)+n>=0)r.d+=n}),
   stepper("Группы света",r.g,n=>r.g=Math.min(6,Math.max(0,r.g+n))),
   stepper("Мест включения",r.p,n=>r.p=Math.min(5,Math.max(1,r.p+n)))));
+ const grid=el("div",{className:"ap"},...T[r.type].a.map(k=>el("label",{},el("input",{type:"checkbox",checked:r.ap.includes(k),onchange(){
+  r.ap=this.checked?[...r.ap,k]:r.ap.filter(x=>x!==k);
+  if(sockets(r)<0)r.d-=sockets(r);
+  draw();
+ }}),A[k][0])));
+ box.append(el("details",{open:!!r.apOpen,ontoggle(){r.apOpen=this.open}},el("summary",{textContent:"Электроприборы: "+r.ap.length}),grid));
  const ul=el("ul",{});
  places(r).forEach(([n,c])=>ul.append(el("li",{textContent:n+": "+(n==="Ваша поправка"&&c>0?"+":"")+c})));
  Object.entries(switches(r)).forEach(([n,c])=>ul.append(el("li",{textContent:n+": "+c})));
@@ -136,19 +161,25 @@ function drawTotal(){
  row("Розетки",t.s,1);row("Выключатели",t.sw,1);
  Object.entries(t.k).sort().forEach(([n,c])=>row(n,c));
  row("Подрозетники",t.s+t.sw);
+ const dev={};rooms.forEach(r=>r.ap.forEach(k=>dev[k]=(dev[k]||0)+1));
+ const names=ks=>ks.map(k=>A[k][0]+(dev[k]>1?" ×"+dev[k]:"")).join(", ");
+ const all=Object.keys(A).filter(k=>dev[k]),big=all.filter(k=>A[k][1]);
+ const notes=[];
+ if(all.length)notes.push("Электроприборы: "+names(all)+".");
+ if(big.length)notes.push("Мощные, спросите электрика про отдельную линию: "+names(big)+".");
  const copy=el("button",{className:"main",textContent:"Скопировать список",onclick:async()=>{
   const lines=rooms.map(r=>`${r.name}: розеток ${sockets(r)}, выключателей ${sum(switches(r))}`);
-  lines.push("","Всего розеток: "+t.s,"Всего выключателей: "+t.sw,...Object.entries(t.k).sort().map(([n,c])=>`  ${n}: ${c}`),"Подрозетников: "+(t.s+t.sw));
+  lines.push("","Всего розеток: "+t.s,"Всего выключателей: "+t.sw,...Object.entries(t.k).sort().map(([n,c])=>`  ${n}: ${c}`),"Подрозетников: "+(t.s+t.sw),...(notes.length?["",...notes]:[]));
   try{await navigator.clipboard.writeText(lines.join("\n"));copy.textContent="Скопировано"}catch(e){copy.textContent="Не удалось скопировать"}
  }});
- $("total").replaceChildren(el("h2",{textContent:"Итого на дом"}),tb,el("div",{className:"bar"},copy));
+ $("total").replaceChildren(el("h2",{textContent:"Итого на дом"}),tb,...notes.map(n=>el("p",{className:"warn",textContent:n})),el("div",{className:"bar"},copy));
  try{localStorage.setItem(KEY,JSON.stringify(rooms))}catch(e){}
 }
 function draw(){
  $("rooms").replaceChildren(...rooms.map((r,i)=>{
   let b=body(r);
   const refresh=()=>{const n=body(r);b.replaceWith(n);b=n;drawTotal()};
-  const sel=el("select",{onchange(){const old=T[r.type].n,t=T[this.value];if(r.name===old)r.name=t.n;Object.assign(r,{type:this.value,d:0,g:t.g,p:t.p});draw()}},
+  const sel=el("select",{onchange(){const old=T[r.type].n,t=T[this.value];if(r.name===old)r.name=t.n;Object.assign(r,{type:this.value,d:0,g:t.g,p:t.p,ap:[...t.on]});draw()}},
    ...Object.entries(T).map(([k,t])=>el("option",{value:k,textContent:t.n})));
   sel.value=r.type;
   return el("section",{},el("div",{className:"head"},
@@ -170,7 +201,7 @@ $("reset").onclick=function(){
 };
 const hot=window.claude?.hot;
 hot?.snapshot(()=>({rooms}));
-const start=d=>{if(Array.isArray(d?.rooms)&&d.rooms.every(r=>r&&T[r.type]))rooms=d.rooms;draw()};
+const start=d=>{if(Array.isArray(d?.rooms)&&d.rooms.every(r=>r&&T[r.type]))rooms=d.rooms;norm();draw()};
 hot?.ready?hot.ready(start):start(hot?.data);
 </script>
 </body>
