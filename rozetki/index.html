@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Калькулятор ремонта</title>
-<meta name="claude:search" content="Калькулятор ремонта дома: розетки, выключатели и отделочные материалы. Вторая вкладка считает штукатурку, стяжку, плитку, ламинат, краску, обои и стоимость закупки. Добавляете комнаты, указываете тип и площадь, отмечаете электроприборы, поправляете количество кнопками и получаете итог на весь дом. Простая страница с карточками комнат, удобная на телефоне.">
+<meta name="claude:search" content="Калькулятор ремонта дома: розетки, выключатели, отделочные материалы, мебель и техника. Третья вкладка считает бюджет на обустройство по комнатам. Вторая вкладка считает штукатурку, стяжку, плитку, ламинат, краску, обои и стоимость закупки. Добавляете комнаты, указываете тип и площадь, отмечаете электроприборы, поправляете количество кнопками и получаете итог на весь дом. Простая страница с карточками комнат, удобная на телефоне.">
 <style>
 :root{color-scheme:light;--bg:#f3f5f4;--card:#fff;--ink:#1c2523;--mute:#5b6865;--line:#d5dcda;--acc:#0b6b5b;--soft:#e2efec}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#141918;--card:#1e2523;--ink:#e8eeec;--mute:#9daba7;--line:#35403d;--acc:#5cc4ae;--soft:#24372f}}
@@ -36,10 +36,17 @@ details ul,details ol{margin:8px 0 0;padding-left:22px}
 #help li{margin-bottom:5px}#help summary{font-weight:600}
 .warn{margin:8px 0 0;font-size:14px}
 [hidden]{display:none!important}
-.tabs{display:flex;gap:8px;margin-bottom:12px}.tabs button{flex:1}
+.tabs{display:flex;gap:8px;margin-bottom:12px}.tabs button{flex:1 1 auto;padding:0 6px}
 .tabs [aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--card);font-weight:600}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-top:12px;align-items:end}
 .buy td:last-child{width:92px}.buy td:nth-child(2){white-space:nowrap;padding:0 8px;text-align:right}.buy input{text-align:right}.buy small{display:block;color:var(--mute);font-size:13px}
+.item{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:0 10px;align-items:center;border-top:1px solid var(--line);padding:8px 0}
+.item b{font-weight:600;overflow-wrap:anywhere}.item .x{width:44px;padding:0;font-size:20px}
+.item .row{grid-column:1/-1;display:flex;gap:10px;align-items:end}.item .q{width:76px}.item .p{flex:1 1 90px;max-width:180px}
+.chk{display:flex;align-items:center;gap:8px;min-height:44px;font-size:15px;color:var(--ink);cursor:pointer}
+.chk input{width:22px;height:22px;margin:0;accent-color:var(--acc)}
+.more{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 10px}.own{display:flex;gap:10px;margin:8px 0 12px}.own input{margin:0;flex:1}
+.sub{margin:0 0 10px}#total label{max-width:220px;margin-top:12px}
 .bar{display:flex;gap:10px;flex-wrap:wrap;margin:4px 0 20px}
 table{width:100%;border-collapse:collapse}
 td{padding:8px 0;border-top:1px solid var(--line)}
@@ -51,8 +58,8 @@ tr.big td{font-size:20px;font-weight:600}
 <body>
 <main>
 <h1>Калькулятор ремонта</h1>
-<p>Комнаты общие для обеих вкладок: вводите их один раз.</p>
-<div class="tabs"><button id="tab-el">Электрика</button><button id="tab-mat">Отделка</button></div>
+<p>Комнаты общие для всех вкладок: вводите их один раз.</p>
+<div class="tabs"><button id="tab-el">Электрика</button><button id="tab-mat">Отделка</button><button id="tab-fit">Обустройство</button></div>
 <section id="help-el"><details id="help" open>
 <summary>Как пользоваться</summary>
 <ol>
@@ -79,6 +86,16 @@ tr.big td{font-size:20px;font-weight:600}
 <li>Внизу будет список закупки. Впишите цены, и посчитается сумма.</li>
 </ol>
 <p class="warn">Сверьте нормы расхода с упаковкой вашего материала. Их можно изменить внизу страницы.</p>
+</details></section>
+<section id="help-fit" hidden><details open>
+<summary>Как считать обустройство</summary>
+<ol>
+<li>В каждой комнате уже есть обычный набор мебели и техники. Лишнее уберите кнопкой «×».</li>
+<li>Нужное добавьте из списка или впишите своё.</li>
+<li>Укажите количество и цену за штуку. Когда купите, поставьте галочку «Куплено».</li>
+<li>Внизу будет общая сумма и сколько ещё осталось потратить.</li>
+</ol>
+<p class="warn">Крупная техника общая с вкладкой «Электрика»: добавите её здесь, и там появится розетка.</p>
 </details></section>
 <noscript><section>Здесь открыт только просмотр файла, расчёт не работает. Откройте калькулятор в браузере по ссылке.</section></noscript>
 <div id="rooms"></div>
@@ -122,10 +139,11 @@ if(!Array.isArray(rooms)||!rooms.every(r=>r&&T[r.type]))rooms=demo();
 const norm=()=>rooms.forEach(r=>{r.ap=Array.isArray(r.ap)?r.ap.filter(k=>T[r.type].a.includes(k)):[...T[r.type].on]});
 norm();
 
+const aq=(r,k)=>Math.max(1,Math.round(r.eq?.[k]?.q)||1);
 function places(r){
  const t=T[r.type],a=t.s.map(x=>[...x]);
  const more=t.per?Math.ceil(Math.max(0,r.area-t.from)/t.per):0;
- T[r.type].a.forEach(k=>{if(r.ap.includes(k))a.push([A[k][0],1])});
+ T[r.type].a.forEach(k=>{if(r.ap.includes(k))a.push([A[k][0],aq(r,k)])});
  if(more)a.push(["Дополнительно на большую площадь",more]);
  // Поправка не может увести число розеток ниже нуля.
  const d=Math.max(r.d,-a.reduce((s,x)=>s+x[1],0));
@@ -179,7 +197,7 @@ function drawTotal(){
  row("Розетки",t.s,1);row("Выключатели",t.sw,1);
  Object.entries(t.k).sort().forEach(([n,c])=>row(n,c));
  row("Подрозетники",t.s+t.sw);
- const dev={};rooms.forEach(r=>r.ap.forEach(k=>dev[k]=(dev[k]||0)+1));
+ const dev={};rooms.forEach(r=>r.ap.forEach(k=>dev[k]=(dev[k]||0)+aq(r,k)));
  const names=ks=>ks.map(k=>A[k][0]+(dev[k]>1?" ×"+dev[k]:"")).join(", ");
  const all=Object.keys(A).filter(k=>dev[k]),big=all.filter(k=>A[k][1]);
  const notes=[];
@@ -205,7 +223,7 @@ const N={
  rollW:["Ширина обоев",1.06,"м"],rollL:["Длина рулона",10,"м"]
 };
 let cfg={n:{},price:{}},view="el";
-try{const c=JSON.parse(localStorage.getItem(KEY+"-cfg"));if(c&&c.n&&c.price)cfg=c;if(localStorage.getItem(KEY+"-view")==="mat")view="mat"}catch(e){}
+try{const c=JSON.parse(localStorage.getItem(KEY+"-cfg"));if(c&&c.n&&c.price)cfg=c;const v=localStorage.getItem(KEY+"-view");if(["mat","fit"].includes(v))view=v}catch(e){}
 // Запас в процентах может быть нулевым, остальные нормы нет.
 const nv=k=>cfg.n[k]>0||(cfg.n[k]===0&&N[k][2]==="%")?cfg.n[k]:N[k][1];
 const saveCfg=()=>{try{localStorage.setItem(KEY+"-cfg",JSON.stringify(cfg));localStorage.setItem(KEY+"-view",view)}catch(e){}};
@@ -281,19 +299,97 @@ function drawMat(){
   el("div",{className:"grid"},...Object.entries(N).map(([k,[n,,u]])=>num(n+", "+u,nv(k),v=>{cfg.n[k]=v;saveCfg();drawMatTotal()})))));
  drawMatTotal();
 }
+// ---------- Обустройство ----------
+// * уже выбрано, :n количество по умолчанию. Крупная техника берётся из списка приборов комнаты.
+const F={
+ bedroom:"*Кровать|*Матрас|*Прикроватная тумба:2|*Шкаф|*Шторы|*Светильник|Комод|Туалетный столик|Зеркало|Ковёр|Одеяло и подушки|Постельное бельё:2|Кресло",
+ living:"*Диван|*Тумба под ТВ|*Журнальный стол|*Шторы|*Люстра|Кресло|Стеллаж|Шкаф|Ковёр|Торшер|Обеденный стол|Стулья:4",
+ kitchen:"*Кухонный гарнитур|*Столешница|*Мойка|*Смеситель|*Обеденный стол|*Стулья:4|*Чайник|*Светильник|Тостер|Блендер|Мультиварка|Посуда, набор|Кастрюли и сковороды|Мусорное ведро|Шторы",
+ child:"*Кровать|*Матрас|*Письменный стол|*Стул|*Шкаф|*Шторы|*Светильник|Стеллаж|Комод|Настольная лампа|Ковёр|Ящики для игрушек:2|Постельное бельё:2",
+ office:"*Рабочий стол|*Рабочее кресло|*Стеллаж|*Настольная лампа|Компьютер|Монитор|Шкаф|Диван|Шторы|Светильник",
+ bath:"*Ванна или душ|*Раковина|*Смеситель:2|*Зеркало|*Светильник|Унитаз|Тумба под раковину|Шкафчик|Штора или стекло|Фен|Корзина для белья|Полотенца:4|Коврик|Держатели и крючки",
+ wc:"*Унитаз|*Светильник|*Держатель бумаги|*Ёршик|Раковина|Смеситель|Гигиенический душ|Зеркало|Шкафчик",
+ hall:"*Шкаф|*Обувница|*Вешалка|*Зеркало|*Светильник|Пуф или банкетка|Коврик|Комод|Пылесос|Утюг|Гладильная доска",
+ stairs:"*Светильник|Ковровая дорожка",
+ boiler:"*Светильник|Стеллаж|Сушилка для белья",
+ garage:"*Светильник|Верстак|Стеллаж|Ящик с инструментом",
+ outside:"*Светильник|Стол|Стулья:4|Качели|Мангал|Зонт"
+};
+const furn=t=>F[t].split("|").map(x=>{const[n,q]=x.replace("*","").split(":");return{n,q:+q||1,on:x[0]==="*"}});
+// r.eq: {название мебели или ключ прибора: {q,p,b}}, r.own: свои позиции [{n,q,p,b}]
+const normFit=()=>rooms.forEach(r=>{
+ if(!r.eq||typeof r.eq!=="object"){r.eq={};furn(r.type).forEach(x=>{if(x.on)r.eq[x.n]={q:x.q}})}
+ if(!Array.isArray(r.own))r.own=[];
+ r.ap.forEach(k=>r.eq[k]=r.eq[k]||{q:1});
+ Object.keys(r.eq).forEach(k=>{if(A[k]&&!r.ap.includes(k))delete r.eq[k]});
+});
+const itemsOf=r=>[...Object.entries(r.eq).map(([k,x])=>({k,n:A[k]?A[k][0]:k,x})),...r.own.map((x,i)=>({i,n:x.n,x}))];
+const cost=x=>(x.q||0)*(x.p||0);
+const mon=x=>rnd(x).toLocaleString("ru-RU",{maximumFractionDigits:2});
+function fitSum(){
+ const o={all:0,done:0,noPrice:0,rooms:[]};
+ rooms.forEach(r=>{let s=0;itemsOf(r).forEach(({x})=>{s+=cost(x);if(x.b)o.done+=cost(x);if(!x.p&&!x.b)o.noPrice++});o.all+=s;o.rooms.push([r.name,s])});
+ return o;
+}
+function drawFitTotal(){
+ const body=el("div",{});
+ const show=()=>{
+  const t=fitSum(),tb=el("table",{}),row=(n,v,big)=>tb.append(el("tr",{className:big?"big":""},el("td",{textContent:n}),el("td",{textContent:v})));
+  row("Всего",mon(t.all),1);row("Уже куплено",mon(t.done));row("Осталось купить",mon(t.all-t.done));
+  if(cfg.budget>0)row(t.all>cfg.budget?"Больше бюджета на":"Запас бюджета",mon(Math.abs(cfg.budget-t.all)));
+  t.rooms.forEach(([n,v])=>row(n,mon(v)));
+  body.replaceChildren(tb,...(t.noPrice?[el("p",{className:"warn",textContent:"Без цены позиций: "+t.noPrice+". В сумму они не входят."})]:[]));
+ };
+ const copy=el("button",{className:"main",textContent:"Скопировать список",onclick:async()=>{
+  const t=fitSum(),l=[];
+  rooms.forEach(r=>{const it=itemsOf(r);if(!it.length)return;l.push(r.name+":");it.forEach(({n,x})=>l.push((x.b?"[куплено] ":"- ")+n+", "+x.q+" шт."+(x.p?" × "+mon(x.p)+" = "+mon(cost(x)):"")));l.push("")});
+  l.push("Всего: "+mon(t.all),"Осталось купить: "+mon(t.all-t.done));
+  try{await navigator.clipboard.writeText(l.join("\n"));copy.textContent="Скопировано"}catch(e){copy.textContent="Не удалось скопировать"}
+ }});
+ show();
+ $("total").replaceChildren(el("h2",{textContent:"Бюджет на обустройство"}),body,num("Ваш бюджет, если есть",cfg.budget||"",v=>{cfg.budget=v;saveCfg();show()}),el("div",{className:"bar"},copy));
+ saveRooms();
+ return()=>{show();saveRooms()};
+}
+const saveRooms=()=>{try{localStorage.setItem(KEY,JSON.stringify(rooms))}catch(e){}};
+function drawFit(){
+ let upd=()=>{};
+ $("rooms").replaceChildren(...rooms.map((r,i)=>{
+  const sub=el("p",{className:"sub"}),txt=()=>sub.textContent="На комнату: "+mon(itemsOf(r).reduce((a,{x})=>a+cost(x),0));
+  const ch=()=>{txt();upd()};
+  const rows=itemsOf(r).map(({k,i:j,n,x})=>el("div",{className:"item"},el("b",{textContent:n}),
+   el("button",{className:"x",textContent:"×",ariaLabel:"Убрать: "+n,onclick:()=>{if(k===undefined)r.own.splice(j,1);else{delete r.eq[k];r.ap=r.ap.filter(a=>a!==k)}draw()}}),
+   el("div",{className:"row"},
+    el("label",{className:"q"},"Кол-во",el("input",{type:"number",min:1,step:1,value:x.q,oninput(){x.q=Math.min(999,Math.max(1,Math.round(+this.value)||1));ch()},onchange(){this.value=x.q}})),
+    el("label",{className:"p"},"Цена за шт.",el("input",{type:"number",min:0,step:"any",value:x.p||"",oninput(){x.p=Math.min(1e9,Math.max(0,+this.value||0));ch()}})),
+    el("label",{className:"chk"},el("input",{type:"checkbox",checked:!!x.b,onchange(){x.b=this.checked;ch()}}),"Куплено"))));
+  const plus=(n,fn)=>el("button",{textContent:"+ "+n,onclick:()=>{fn();draw()}});
+  const more=[...furn(r.type).filter(f=>!r.eq[f.n]).map(f=>plus(f.n,()=>r.eq[f.n]={q:f.q})),
+   ...T[r.type].a.filter(k=>!r.ap.includes(k)).map(k=>plus(A[k][0],()=>r.ap.push(k)))];
+  const own=el("input",{type:"text",maxLength:80,placeholder:"Своё, например картина",ariaLabel:"Своя позиция, "+r.name});
+  const addOwn=()=>{const n=own.value.trim();if(n){r.own.push({n,q:1});draw()}};
+  own.onkeydown=e=>{if(e.key==="Enter")addOwn()};
+  txt();
+  return el("section",{},el("h2",{textContent:r.name}),sub,...rows,
+   ...(more.length?[el("details",{open:!!r.moreOpen,ontoggle(){r.moreOpen=this.open}},el("summary",{textContent:"Добавить из списка: "+more.length}),el("div",{className:"more"},...more))]:[]),
+   el("div",{className:"own"},own,el("button",{textContent:"Добавить",onclick:addOwn})),
+   el("button",{className:"del",textContent:"Удалить комнату",onclick:()=>{rooms.splice(i,1);draw()}}));
+ }));
+ upd=drawFitTotal();
+}
 function setView(v){view=v;saveCfg();draw()}
-$("tab-el").onclick=()=>setView("el");$("tab-mat").onclick=()=>setView("mat");
+$("tab-el").onclick=()=>setView("el");$("tab-mat").onclick=()=>setView("mat");$("tab-fit").onclick=()=>setView("fit");
 
 function draw(){
- norm();normMat();
- const mat=view==="mat";
- $("tab-el").setAttribute("aria-pressed",!mat);$("tab-mat").setAttribute("aria-pressed",mat);
- $("help-el").hidden=mat;$("help-mat").hidden=$("norms").hidden=!mat;
- if(mat)return drawMat();
+ norm();normMat();normFit();
+ for(const v of ["el","mat","fit"]){$("tab-"+v).setAttribute("aria-pressed",view===v);$("help-"+v).hidden=view!==v}
+ $("norms").hidden=view!=="mat";
+ if(view==="mat")return drawMat();
+ if(view==="fit")return drawFit();
  $("rooms").replaceChildren(...rooms.map((r,i)=>{
   let b=body(r);
   const refresh=()=>{const n=body(r);b.replaceWith(n);b=n;drawTotal()};
-  const sel=el("select",{onchange(){const old=T[r.type].n,t=T[this.value];if(r.name===old)r.name=t.n;Object.assign(r,{type:this.value,d:0,g:t.g,p:t.p,ap:[...t.on]});Object.assign(r.m,finish(this.value));draw()}},
+  const sel=el("select",{onchange(){const old=T[r.type].n,t=T[this.value];if(r.name===old)r.name=t.n;Object.assign(r,{type:this.value,d:0,g:t.g,p:t.p,ap:[...t.on]});Object.assign(r.m,finish(this.value));delete r.eq;draw()}},
    ...Object.entries(T).map(([k,t])=>el("option",{value:k,textContent:t.n})));
   sel.value=r.type;
   return el("section",{},el("div",{className:"head"},
