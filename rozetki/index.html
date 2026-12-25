@@ -127,10 +127,12 @@ function places(r){
  const more=t.per?Math.ceil(Math.max(0,r.area-t.from)/t.per):0;
  T[r.type].a.forEach(k=>{if(r.ap.includes(k))a.push([A[k][0],1])});
  if(more)a.push(["Дополнительно на большую площадь",more]);
- if(r.d)a.push(["Ваша поправка",r.d]);
+ // Поправка не может увести число розеток ниже нуля.
+ const d=Math.max(r.d,-a.reduce((s,x)=>s+x[1],0));
+ if(d)a.push(["Ваша поправка",d]);
  return a;
 }
-const sockets=r=>places(r).reduce((s,x)=>s+x[1],0);
+const sockets=r=>Math.max(0,places(r).reduce((s,x)=>s+x[1],0));
 // На каждом месте стоят двухклавишные плюс одноклавишный при нечётном числе групп.
 function switches(r){
  const o={};if(!r.g)return o;
@@ -156,12 +158,11 @@ function stepper(title,val,fn){
 function body(r){
  const box=el("div",{});
  box.append(el("div",{className:"steps"},
-  stepper("Розетки",sockets(r),n=>{if(sockets(r)+n>=0)r.d+=n}),
+  stepper("Розетки",sockets(r),n=>{const c=sockets(r);if(c+n>=0){const base=places(r).filter(x=>x[0]!=="Ваша поправка").reduce((s,x)=>s+x[1],0);r.d=c+n-base}}),
   stepper("Группы света",r.g,n=>r.g=Math.min(6,Math.max(0,r.g+n))),
   stepper("Мест включения",r.p,n=>r.p=Math.min(5,Math.max(1,r.p+n)))));
  const grid=el("div",{className:"ap"},...T[r.type].a.map(k=>el("label",{},el("input",{type:"checkbox",checked:r.ap.includes(k),onchange(){
   r.ap=this.checked?[...r.ap,k]:r.ap.filter(x=>x!==k);
-  if(sockets(r)<0)r.d-=sockets(r);
   draw();
  }}),A[k][0])));
  box.append(el("details",{open:!!r.apOpen,ontoggle(){r.apOpen=this.open}},el("summary",{textContent:"Электроприборы: "+r.ap.length}),grid));
@@ -205,7 +206,8 @@ const N={
 };
 let cfg={n:{},price:{}},view="el";
 try{const c=JSON.parse(localStorage.getItem(KEY+"-cfg"));if(c&&c.n&&c.price)cfg=c;if(localStorage.getItem(KEY+"-view")==="mat")view="mat"}catch(e){}
-const nv=k=>cfg.n[k]>0?cfg.n[k]:N[k][1];
+// Запас в процентах может быть нулевым, остальные нормы нет.
+const nv=k=>cfg.n[k]>0||(cfg.n[k]===0&&N[k][2]==="%")?cfg.n[k]:N[k][1];
 const saveCfg=()=>{try{localStorage.setItem(KEY+"-cfg",JSON.stringify(cfg));localStorage.setItem(KEY+"-view",view)}catch(e){}};
 const FL={none:"Не считать",lam:"Ламинат",tile:"Плитка"},WL={none:"Не считать",paint:"Краска",paper:"Обои",tile:"Плитка"},CL={none:"Не считать",paint:"Краска",stretch:"Натяжной"};
 const rnd=(x,k=2)=>+(+x).toFixed(k),fmt=x=>rnd(x,1).toLocaleString("ru-RU");
@@ -215,7 +217,7 @@ function finish(t){
  return{f:wet||["kitchen","hall","boiler"].includes(t)?"tile":"lam",wl:wet?"tile":"paint",c:wet?"stretch":"paint",pl:10,sc:0};
 }
 // Подбирает длину и ширину под площадь, сохраняя пропорцию комнаты.
-function fit(r){const q=r.m.l>0&&r.m.w>0?r.m.l/r.m.w:1.25;r.m.w=rnd(Math.sqrt(r.area/q));r.m.l=r.m.w?rnd(r.area/r.m.w):0}
+function fit(r){const q=r.m.q=r.m.q||(r.m.l>0&&r.m.w>0?r.m.l/r.m.w:1.25);r.m.w=rnd(Math.sqrt(r.area/q));r.m.l=r.m.w?rnd(r.area/r.m.w):0}
 const normMat=()=>rooms.forEach(r=>{if(!r.m){r.m={h:2.7,o:["hall","bath","wc","boiler"].includes(r.type)?1.6:3.6,...finish(r.type)};fit(r)}});
 function mats(r){
  const m=r.m,o={},add=(k,v)=>{if(v>0)o[k]=(o[k]||0)+v};
@@ -268,7 +270,7 @@ function drawMat(){
   const m=r.m,info=el("p",{className:"warn"});
   const text=()=>{const per=2*(m.l+m.w);info.textContent="Пол "+fmt(m.l*m.w)+" м², стены без проёмов "+fmt(Math.max(0,per*m.h-m.o))+" м², периметр "+fmt(per)+" м"};
   const upd=()=>{text();drawMatTotal()};
-  const set=k=>v=>{m[k]=v;if(k==="l"||k==="w")r.area=rnd(m.l*m.w);upd()};
+  const set=k=>v=>{m[k]=v;if(k==="l"||k==="w"){r.area=rnd(m.l*m.w);if(r.area)m.q=m.l/m.w}upd()};
   const sec=el("section",{},el("h2",{textContent:r.name}),
    el("div",{className:"grid"},num("Длина, м",m.l,set("l")),num("Ширина, м",m.w,set("w")),num("Высота, м",m.h,set("h")),num("Окна и двери, м²",m.o,set("o"))),
    el("div",{className:"grid"},pick("Пол",FL,m.f,set("f")),pick("Стены",WL,m.wl,set("wl")),pick("Потолок",CL,m.c,set("c")),num("Штукатурка, мм",m.pl,set("pl")),num("Стяжка, мм",m.sc,set("sc"))),
@@ -297,7 +299,7 @@ function draw(){
   return el("section",{},el("div",{className:"head"},
    el("label",{className:"name"},"Название",el("input",{value:r.name,oninput(){r.name=this.value;drawTotal()}})),
    el("label",{className:"type"},"Тип",sel),
-   el("label",{className:"area"},"Площадь, м²",el("input",{type:"number",min:0,max:500,step:"any",value:r.area,oninput(){r.area=Math.min(500,Math.max(0,+this.value||0));fit(r);if(sockets(r)<0)r.d-=sockets(r);refresh()}})),
+   el("label",{className:"area"},"Площадь, м²",el("input",{type:"number",min:0,max:500,step:"any",value:r.area,oninput(){r.area=Math.min(500,Math.max(0,+this.value||0));fit(r);refresh()}})),
    el("button",{className:"del",textContent:"Удалить",onclick:()=>{rooms.splice(i,1);draw()}})),b);
  }));
  drawTotal();
