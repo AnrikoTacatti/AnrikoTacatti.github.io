@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Калькулятор ремонта</title>
-<meta name="claude:search" content="Калькулятор ремонта дома: розетки, выключатели, отделочные материалы, мебель и техника. Третья вкладка считает бюджет на обустройство по комнатам. Вторая вкладка считает штукатурку, стяжку, плитку, ламинат, краску, обои и стоимость закупки. Добавляете комнаты, указываете тип и площадь, отмечаете электроприборы, поправляете количество кнопками и получаете итог на весь дом. Простая страница с карточками комнат, удобная на телефоне.">
+<meta name="claude:search" content="Калькулятор ремонта дома: розетки, выключатели, сантехника, отделочные материалы, мебель и техника. Есть точки воды и трубы, а также бюджет на обустройство по комнатам. Вторая вкладка считает штукатурку, стяжку, плитку, ламинат, краску, обои и стоимость закупки. Добавляете комнаты, указываете тип и площадь, отмечаете электроприборы, поправляете количество кнопками и получаете итог на весь дом. Простая страница с карточками комнат, удобная на телефоне.">
 <style>
 :root{color-scheme:light;--bg:#f3f5f4;--card:#fff;--ink:#1c2523;--mute:#5b6865;--line:#d5dcda;--acc:#0b6b5b;--soft:#e2efec}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#141918;--card:#1e2523;--ink:#e8eeec;--mute:#9daba7;--line:#35403d;--acc:#5cc4ae;--soft:#24372f}}
@@ -23,7 +23,7 @@ button{height:44px;padding:0 16px;font:inherit;color:var(--ink);background:var(-
 button.main{background:var(--acc);border-color:var(--acc);color:var(--card);font-weight:600}
 button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .steps{display:flex;gap:12px 28px;flex-wrap:wrap;margin:14px 0 10px}
-.step>span{display:block;font-size:13px;color:var(--mute);margin-bottom:3px}
+.step{min-width:132px}.step>span{display:block;font-size:13px;color:var(--mute);margin-bottom:3px}
 .step div{display:flex;align-items:center}
 .step button{width:44px;padding:0;font-size:20px}
 .step output{width:44px;text-align:center;font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
@@ -36,7 +36,8 @@ details ul,details ol{margin:8px 0 0;padding-left:22px}
 #help li{margin-bottom:5px}#help summary{font-weight:600}
 .warn{margin:8px 0 0;font-size:14px}
 [hidden]{display:none!important}
-.tabs{display:flex;gap:8px;margin-bottom:12px}.tabs button{flex:1 1 auto;padding:0 6px}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}.tabs button{padding:0 6px}
+@media (max-width:560px){.tabs{grid-template-columns:1fr 1fr}}
 .tabs [aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--card);font-weight:600}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-top:12px;align-items:end}
 .buy td:last-child{width:92px}.buy td:nth-child(2){white-space:nowrap;padding:0 8px;text-align:right}.buy input{text-align:right}.buy small{display:block;color:var(--mute);font-size:13px}
@@ -59,7 +60,7 @@ tr.big td{font-size:20px;font-weight:600}
 <main>
 <h1>Калькулятор ремонта</h1>
 <p>Комнаты общие для всех вкладок: вводите их один раз.</p>
-<div class="tabs"><button id="tab-el">Электрика</button><button id="tab-mat">Отделка</button><button id="tab-fit">Обустройство</button></div>
+<div class="tabs"><button id="tab-el">Электрика</button><button id="tab-water">Сантехника</button><button id="tab-mat">Отделка</button><button id="tab-fit">Обустройство</button></div>
 <section id="help-el"><details id="help" open>
 <summary>Как пользоваться</summary>
 <ol>
@@ -97,12 +98,22 @@ tr.big td{font-size:20px;font-weight:600}
 </ol>
 <p class="warn">Крупная техника общая с вкладкой «Электрика»: добавите её здесь, и там появится розетка.</p>
 </details></section>
+<section id="help-water" hidden><details open>
+<summary>Как считать сантехнику</summary>
+<ol>
+<li>Здесь показаны только комнаты, где бывает вода. Нет нужной – добавьте комнату и выберите тип во вкладке «Электрика».</li>
+<li>Кнопками «+» и «−» укажите, что будет стоять в комнате.</li>
+<li>Впишите длину трубы от коллектора и от канализационного стояка до комнаты.</li>
+<li>Внизу будет список закупки. Сами раковины, унитазы и смесители считаются во вкладке «Обустройство».</li>
+</ol>
+<p class="warn">Расчёт для разводки через коллектор: к каждой точке идёт своя труба. Количество фитингов примерное, его уточнит сантехник.</p>
+</details></section>
 <noscript><section>Здесь открыт только просмотр файла, расчёт не работает. Откройте калькулятор в браузере по ссылке.</section></noscript>
 <div id="rooms"></div>
 <div class="bar"><button class="main" id="add">Добавить комнату</button><button id="reset">Вернуть пример</button></div>
 <section id="total"></section>
 <section id="norms" hidden></section>
-<p>Нормы здесь ориентировочные, по удобству. Электрику согласуйте с электриком, расход материалов сверьте с упаковкой.</p>
+<p>Нормы здесь ориентировочные, по удобству. Электрику согласуйте с электриком, трубы с сантехником, расход материалов сверьте с упаковкой.</p>
 </main>
 <script>
 // s: где и сколько розеток; from/per: выше from м² +1 розетка на каждые per м²; g: групп света; p: мест включения
@@ -223,7 +234,7 @@ const N={
  rollW:["Ширина обоев",1.06,"м"],rollL:["Длина рулона",10,"м"]
 };
 let cfg={n:{},price:{}},view="el";
-try{const c=JSON.parse(localStorage.getItem(KEY+"-cfg"));if(c&&c.n&&c.price)cfg=c;const v=localStorage.getItem(KEY+"-view");if(["mat","fit"].includes(v))view=v}catch(e){}
+try{const c=JSON.parse(localStorage.getItem(KEY+"-cfg"));if(c&&c.n&&c.price)cfg=c;const v=localStorage.getItem(KEY+"-view");if(["water","mat","fit"].includes(v))view=v}catch(e){}
 // Запас в процентах может быть нулевым, остальные нормы нет.
 const nv=k=>cfg.n[k]>0||(cfg.n[k]===0&&N[k][2]==="%")?cfg.n[k]:N[k][1];
 const saveCfg=()=>{try{localStorage.setItem(KEY+"-cfg",JSON.stringify(cfg));localStorage.setItem(KEY+"-view",view)}catch(e){}};
@@ -268,19 +279,19 @@ function buy(){
 const num=(label,val,fn,step="any")=>el("label",{},label,el("input",{type:"number",min:0,step,value:val,oninput(){fn(Math.min(1e6,Math.max(0,+this.value||0)))}}));
 const pick=(label,opts,val,fn)=>{const x=el("select",{onchange(){fn(this.value)}},...Object.entries(opts).map(([k,t])=>el("option",{value:k,textContent:t})));x.value=val;return el("label",{},label,x)};
 function drawMatTotal(){
- const list=buy(),tb=el("table",{className:"buy"}),out=el("p",{className:"warn"});
+ const water=view==="water",list=water?buyWater():buy(),tb=el("table",{className:"buy"}),out=el("p",{className:"warn"});
  const money=()=>list.reduce((a,x)=>a+x.c*(cfg.price[x.k]||0),0);
  const show=()=>out.textContent=money()?"Сумма по указанным ценам: "+money().toLocaleString("ru-RU",{maximumFractionDigits:2}):"Впишите цену за единицу, и здесь появится сумма.";
  list.forEach(x=>tb.append(el("tr",{},el("td",{},x.n,el("small",{textContent:x.note})),el("td",{textContent:x.c.toLocaleString("ru-RU")+" "+x.u}),
   el("td",{},el("input",{type:"number",min:0,step:"any",placeholder:"цена",ariaLabel:"Цена, "+x.n+", за "+x.u,value:cfg.price[x.k]||"",oninput(){cfg.price[x.k]=Math.max(0,+this.value||0);saveCfg();show()}})))));
  const kg=list.filter(x=>["plaster","screed","putty","glue","grout"].includes(x.k)).reduce((a,x)=>a+x.q,0);
  const copy=el("button",{className:"main",textContent:"Скопировать список",onclick:async()=>{
-  const l=["Список закупки",...list.map(x=>x.n+": "+x.c.toLocaleString("ru-RU")+" "+x.u+(x.note?" ("+x.note+")":""))];
+  const l=[water?"Сантехника, список закупки":"Список закупки",...list.map(x=>x.n+": "+x.c.toLocaleString("ru-RU")+" "+x.u+(x.note?" ("+x.note+")":""))];
   if(money())l.push("Сумма: "+money().toLocaleString("ru-RU",{maximumFractionDigits:2}));
   try{await navigator.clipboard.writeText(l.join("\n"));copy.textContent="Скопировано"}catch(e){copy.textContent="Не удалось скопировать"}
  }});
  show();
- $("total").replaceChildren(el("h2",{textContent:"Закупка на дом"}),tb,out,...(kg?[el("p",{className:"warn",textContent:"Сухие смеси весят около "+fmt(kg)+" кг. Учтите это при доставке и подъёме."})]:[]),el("div",{className:"bar"},copy));
+ $("total").replaceChildren(el("h2",{textContent:water?"Закупка сантехники":"Закупка на дом"}),...(water?waterInfo():[]),tb,...(list.length?[out]:[]),...(kg?[el("p",{className:"warn",textContent:"Сухие смеси весят около "+fmt(kg)+" кг. Учтите это при доставке и подъёме."})]:[]),el("div",{className:"bar"},copy));
  try{localStorage.setItem(KEY,JSON.stringify(rooms))}catch(e){}
 }
 function drawMat(){
@@ -299,6 +310,81 @@ function drawMat(){
   el("div",{className:"grid"},...Object.entries(N).map(([k,[n,,u]])=>num(n+", "+u,nv(k),v=>{cfg.n[k]=v;saveCfg();drawMatTotal()})))));
  drawMatTotal();
 }
+// ---------- Сантехника ----------
+// [название, холодная, горячая, слив мм, угловые краны, гибкая подводка, сифон]
+const S={
+ ksink:["Кухонная мойка",1,1,50,2,2,1],sink:["Раковина",1,1,50,2,2,1],bath:["Ванна",1,1,50,0,0,1],shower:["Душ",1,1,50,0,0,1],
+ toilet:["Унитаз",1,0,110,1,1,0],hyg:["Гигиенический душ",1,1,0,2,0,0],bide:["Биде",1,1,50,2,2,1],
+ washer:["Стиральная машина",1,0,50,1,0,1],dish:["Посудомойка",1,0,50,1,0,1],boiler:["Бойлер",1,1,0,2,0,0],filter:["Фильтр для воды",1,0,0,1,0,0],
+ trap:["Трап в полу",0,0,50,0,0,0],tap:["Кран для шланга",1,0,0,1,0,0]
+};
+// Какие приборы предлагать по типу комнаты; * стоит по умолчанию.
+const SW={kitchen:"*ksink dish washer boiler filter",bath:"*sink *bath shower toilet hyg bide washer boiler trap",wc:"*toilet sink hyg bide boiler",boiler:"sink washer boiler filter trap tap",hall:"washer",garage:"sink trap tap",outside:"tap"};
+const swKeys=t=>(SW[t]||"").split(" ").filter(Boolean).map(x=>x.replace("*",""));
+const normWater=()=>rooms.forEach(r=>{if(!r.wt){r.wt={d:5,s:3,n:{}};(SW[r.type]||"").split(" ").forEach(x=>{if(x[0]==="*")r.wt.n[x.slice(1)]=1})}});
+// Стиральная машина, посудомойка, бойлер и фильтр общие с электроприборами.
+const shared=(r,k)=>!!A[k]&&T[r.type].a.includes(k);
+const cnt=(r,k)=>shared(r,k)?(r.ap.includes(k)?aq(r,k):0):r.wt.n[k]||0;
+function setCnt(r,k,v){
+ v=Math.min(20,Math.max(0,v));
+ if(!shared(r,k)){r.wt.n[k]=v;return}
+ if(!v){r.ap=r.ap.filter(x=>x!==k);delete r.eq[k];return}
+ if(!r.ap.includes(k))r.ap.push(k);
+ r.eq[k]={...(r.eq[k]||{}),q:v};
+}
+function points(r){
+ const o={c:0,h:0,d50:0,d110:0,v:0,f:0,s:0,n:0};
+ swKeys(r.type).forEach(k=>{const q=cnt(r,k),x=S[k];o.n+=q;o.c+=q*x[1];o.h+=q*x[2];if(x[3]===50)o.d50+=q;if(x[3]===110)o.d110+=q;o.v+=q*x[4];o.f+=q*x[5];o.s+=q*x[6]});
+ return o;
+}
+const wetRooms=()=>rooms.filter(r=>swKeys(r.type).length);
+function waterSum(){
+ const t={c:0,h:0,d50:0,d110:0,v:0,f:0,s:0,n:0,pc:0,ph:0,p50:0,p110:0,leak:0,hyd:0};
+ wetRooms().forEach(r=>{
+  const o=points(r);for(const k in o)t[k]+=o[k];
+  t.pc+=o.c*r.wt.d*1.1;t.ph+=o.h*r.wt.d*1.1;
+  // Общая труба до стояка и по метру на подключение каждого прибора.
+  if(o.d50)t.p50+=(r.wt.s+o.d50)*1.1;if(o.d110)t.p110+=(r.wt.s+o.d110)*1.1;
+  if(o.n&&r.type!=="outside")t.leak++;
+  if(o.n&&(r.type==="bath"||r.type==="wc"))t.hyd+=r.m.l*r.m.w+2*(r.m.l+r.m.w)*.2;
+ });
+ return t;
+}
+function buyWater(){
+ const t=waterSum();if(!t.n)return[];
+ const inl=cfg.central?2:1;
+ return[
+  ["w_pc","Труба для холодной воды",t.pc,"м","с запасом 10%"],["w_ph","Труба для горячей воды",t.ph,"м","с запасом 10%"],["w_ins","Утеплитель для труб",t.pc+t.ph,"м",""],
+  ["w_cc","Выходы коллектора, холодная",t.c,"шт.",""],["w_ch","Выходы коллектора, горячая",t.h,"шт.",""],["w_out","Водорозетки",t.c+t.h,"шт.","по одной на точку воды"],
+  ["w_v","Краны к приборам",t.v,"шт.",""],["w_f","Гибкая подводка",t.f,"шт.",""],["w_s","Сифоны",t.s,"шт.",""],
+  ["w_50","Канализация 50 мм",t.p50,"м","с запасом 10%"],["w_50t","Тройники 50 мм",t.d50,"шт.","примерно"],["w_50e","Отводы 50 мм",t.d50*2,"шт.","примерно"],["w_110","Канализация 110 мм",t.p110,"м","с запасом 10%"],
+  ["w_in","Вводные краны",t.c?inl:0,"шт.",""],["w_fl","Фильтры грубой очистки",t.c?inl:0,"шт.",""],["w_m","Счётчики воды",t.c?inl:0,"шт.",""],
+  ["w_l","Датчики протечки",t.leak,"шт.","по одному на комнату"],["w_h","Гидроизоляция пола",t.hyd,"м²","с заходом на стены 20 см"]
+ ].filter(x=>x[2]>0).map(([k,n,q,u,note])=>({k,n,q,u,note,c:u==="м²"?Math.ceil(rnd(q,6)*10-1e-6)/10:Math.ceil(rnd(q,6))}));
+}
+function waterInfo(){
+ const t=waterSum();
+ return[el("p",{className:"warn",textContent:"Точек холодной воды: "+t.c+", горячей: "+t.h+", канализации: "+(t.d50+t.d110)+"."}),
+  pick("Горячая вода",{own:"Свой бойлер или котёл",central:"Центральная"},cfg.central?"central":"own",v=>{cfg.central=v==="central";saveCfg();drawMatTotal()})];
+}
+function drawWater(){
+ $("rooms").replaceChildren(...wetRooms().map(r=>{
+  const info=el("p",{className:"warn"}),text=()=>{
+   const o=points(r),l=["Холодная вода: "+o.c+", горячая: "+o.h+", слив: "+(o.d50+o.d110)+"."];
+   if(o.d50&&r.wt.s)l.push("Труба 50 мм опустится на "+fmt(r.wt.s*3)+" см до стояка.");
+   if(o.d110&&r.wt.s)l.push("Труба 110 мм опустится на "+fmt(r.wt.s*2)+" см.");
+   info.textContent=l.join(" ");
+  };
+  const set=k=>v=>{r.wt[k]=Math.min(200,v);text();drawMatTotal()};
+  text();
+  return el("section",{},el("h2",{textContent:r.name}),
+   el("div",{className:"steps"},...swKeys(r.type).map(k=>stepper(S[k][0],cnt(r,k),n=>setCnt(r,k,cnt(r,k)+n)))),
+   el("div",{className:"grid"},num("До коллектора, м",r.wt.d,set("d")),num("До стояка, м",r.wt.s,set("s"))),info);
+ }));
+ if(!wetRooms().length)$("rooms").replaceChildren(el("section",{textContent:"Нет комнат с водой. Добавьте кухню, ванную или туалет во вкладке «Электрика»."}));
+ drawMatTotal();
+}
+
 // ---------- Обустройство ----------
 // * уже выбрано, :n количество по умолчанию. Крупная техника берётся из списка приборов комнаты.
 const F={
@@ -378,18 +464,20 @@ function drawFit(){
  upd=drawFitTotal();
 }
 function setView(v){view=v;saveCfg();draw()}
-$("tab-el").onclick=()=>setView("el");$("tab-mat").onclick=()=>setView("mat");$("tab-fit").onclick=()=>setView("fit");
+$("tab-el").onclick=()=>setView("el");$("tab-water").onclick=()=>setView("water");$("tab-mat").onclick=()=>setView("mat");$("tab-fit").onclick=()=>setView("fit");
 
 function draw(){
- norm();normMat();normFit();
- for(const v of ["el","mat","fit"]){$("tab-"+v).setAttribute("aria-pressed",view===v);$("help-"+v).hidden=view!==v}
+ norm();normMat();normFit();normWater();
+ $("add").hidden=view==="water";
+ for(const v of ["el","water","mat","fit"]){$("tab-"+v).setAttribute("aria-pressed",view===v);$("help-"+v).hidden=view!==v}
  $("norms").hidden=view!=="mat";
  if(view==="mat")return drawMat();
  if(view==="fit")return drawFit();
+ if(view==="water")return drawWater();
  $("rooms").replaceChildren(...rooms.map((r,i)=>{
   let b=body(r);
   const refresh=()=>{const n=body(r);b.replaceWith(n);b=n;drawTotal()};
-  const sel=el("select",{onchange(){const old=T[r.type].n,t=T[this.value];if(r.name===old)r.name=t.n;Object.assign(r,{type:this.value,d:0,g:t.g,p:t.p,ap:[...t.on]});Object.assign(r.m,finish(this.value));delete r.eq;draw()}},
+  const sel=el("select",{onchange(){const old=T[r.type].n,t=T[this.value];if(r.name===old)r.name=t.n;Object.assign(r,{type:this.value,d:0,g:t.g,p:t.p,ap:[...t.on]});Object.assign(r.m,finish(this.value));delete r.eq;delete r.wt;draw()}},
    ...Object.entries(T).map(([k,t])=>el("option",{value:k,textContent:t.n})));
   sel.value=r.type;
   return el("section",{},el("div",{className:"head"},
