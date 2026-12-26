@@ -5,35 +5,148 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Тарификация и табель учителей</title>
 <style>
-:root{--bg:#e9eeec;--panel:#fff;--ink:#1d2b28;--mute:#5a6a66;--line:#c9d3d0;--acc:#17604f}
+:root{--bg:#e9eeec;--panel:#fff;--ink:#1d2b28;--mute:#5a6a66;--line:#c9d3d0;--acc:#17604f;--soft:#e0eeea;--bad:#9c2a12}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,sans-serif}
-main{max-width:760px;margin:auto;padding:24px 16px 40px}
+header{padding:24px 24px 8px;max-width:1500px;margin:auto}
 h1{font-size:28px;line-height:1.2;margin:0 0 6px}
-h2{font-size:19px;margin:0 0 8px}
-section{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:18px;margin-top:16px}
-ol,ul{margin:0;padding-left:22px}li{margin:6px 0}
-a.main{display:inline-block;background:var(--acc);color:#fff;text-decoration:none;border-radius:5px;padding:10px 18px;margin-top:12px}
-:focus-visible{outline:3px solid #e0a030;outline-offset:2px}
+header p{margin:0;color:var(--mute);max-width:75ch}
+main{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:20px;padding:16px 24px 40px;max-width:1500px;margin:auto;align-items:start}
+section,details{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:18px;margin-bottom:16px;min-width:0}
+h2{font-size:19px;margin:0 0 12px}h3{font-size:15px;margin:16px 0 6px}
+summary{font-size:19px;font-weight:600;cursor:pointer}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;align-items:end}
+.days{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+label{display:block;font-size:14px;color:var(--mute)}
+input,select{width:100%;font:inherit;color:var(--ink);background:#fff;border:1px solid #87958f;border-radius:5px;padding:7px 9px;margin-top:3px;min-width:0}
+input[type=checkbox]{width:18px;height:18px;margin:0 8px 0 0;vertical-align:-3px}
+label.ch{color:var(--ink);font-size:15px;padding:8px 0}
+button{font:inherit;border:1px solid var(--acc);background:#fff;color:var(--acc);border-radius:5px;padding:8px 14px;cursor:pointer}
+button:hover{background:var(--soft)}button.main{background:var(--acc);color:#fff;font-weight:600;width:100%;padding:12px}
+button.main:hover{background:#114a3d}button:disabled{opacity:.55;cursor:default}button.rm{border-color:var(--line);color:var(--bad)}
+:focus-visible{outline:3px solid #e0a030;outline-offset:1px}
+.hint{font-size:14px;color:var(--mute);margin:6px 0 10px}
+.card{border-top:1px solid var(--line);padding:16px 0}.card:first-child{border-top:0;padding-top:0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+.abs{display:grid;grid-template-columns:minmax(0,1fr) 76px 76px auto;gap:8px;align-items:end;margin-bottom:8px}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) 110px 110px;gap:8px;align-items:center;padding:4px 0}.pair input{margin:0}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:6px 8px;border-bottom:1px solid #e6ebe9;text-align:right;font-variant-numeric:tabular-nums}
+th{color:var(--mute);font-weight:600;vertical-align:bottom}th:first-child,td:first-child{text-align:left;overflow-wrap:anywhere}
+td:not(:first-child){white-space:nowrap}tfoot td{font-weight:700;border-bottom:0}.bad{color:var(--bad)}
+#right{position:sticky;top:12px}#right section{max-height:calc(100vh - 24px);overflow:auto}
+#msg{min-height:1.5em;font-size:14px;margin:8px 0 0}#warn{margin:12px 0 0;padding-left:20px;font-size:14px;color:var(--bad)}
+@media(max-width:1000px){main{grid-template-columns:minmax(0,1fr);padding:12px}header{padding:18px 14px 4px}#right{position:static}#right section{max-height:none}}
+@media(max-width:480px){.pair{grid-template-columns:minmax(0,1fr) 84px 70px}.abs{grid-template-columns:1fr 1fr}.abs label:first-child{grid-column:1/-1}.abs button{grid-column:1/-1}}
 </style>
 </head>
 <body>
-<main>
+<header>
 <h1>Тарификация и табель учителей</h1>
-<p>Файл Excel на 30 учителей: зарплата по нагрузке, табель за месяц, проверка на МРОТ и лист по форме 0504421.</p>
-<a class="main" href="tarifikaciya-i-tabel.xlsx" download="Тарификация_и_табель.xlsx">Скачать файл Excel</a>
-<section><h2>Как заполнять</h2><ol>
-<li>Справочник: впишите оклады, проценты и доплаты вашей школы.</li>
-<li>Тарификация: внесите учителей, категорию, стаж и часы.</li>
-<li>Расписание: разложите часы по дням недели.</li>
-<li>Табель: выберите месяц и отметьте отсутствия и замещение.</li>
-<li>Форма 0504421: допишите жёлтые ячейки, проверьте и распечатайте.</li>
-</ol></section>
-<section><h2>Важно</h2><ul>
-<li>Оклады, проценты и учителя в файле — примеры. Замените их своими данными.</li>
-<li>Перед начислением зарплаты покажите расчёт бухгалтеру и сверьте бланк с официальным.</li>
-<li>Заполненный файл с настоящими ФИО храните у себя, не публикуйте его.</li>
-</ul></section>
+<p>Заполните форму и скачайте готовый файл Excel: тарификация, табель и форма 0504421. Данные хранятся только в этом браузере и никуда не отправляются.</p>
+</header>
+<main>
+<div id="left">
+<section><h2>Школа и месяц</h2><div class="grid" id="base"></div></section>
+<details id="rates"><summary>Ставки и доплаты</summary><p class="hint">Сейчас здесь примерные цифры. Впишите свои из положения об оплате труда.</p><div id="ratebox"></div></details>
+<section><h2>Учителя</h2><div id="teachers"></div><button id="add">Добавить учителя</button></section>
+<button id="clear" class="rm">Очистить форму</button>
+</div>
+<div id="right"><section>
+<h2 id="rt">Итог</h2>
+<div class="scroll"><table><thead><tr><th>Учитель</th><th>В месяц, ₽</th><th>Дней</th><th>Начислить, ₽</th></tr></thead><tbody id="rows"></tbody><tfoot id="foot"></tfoot></table></div>
+<p class="hint">До вычета НДФЛ, без больничных и отпускных.</p>
+<button class="main" id="get">Скачать файл Excel</button>
+<p id="msg" role="status"></p>
+<ul id="warn"></ul>
+<p class="hint">Перед начислением покажите расчёт бухгалтеру. <a href="tarifikaciya-i-tabel.xlsx" download="Тарификация_и_табель.xlsx">Скачать пустой образец с примерами</a></p>
+</section></div>
 </main>
+<script src="jszip.min.js"></script>
+<script src="calc.js"></script>
+<script>
+const T = Tabel, KEY = 'tarifikaciya-1', $ = id => document.getElementById(id);
+let s = load();
+function load() {
+  try { const v = JSON.parse(localStorage.getItem(KEY)); if (v && Array.isArray(v.t) && v.t.length) return Object.assign(T.defaults(), v); } catch (e) {}
+  const d = T.defaults(); d.t.push(T.teacher()); return d;
+}
+function el(tag, props, ...kids) { const e = Object.assign(document.createElement(tag), props || {}); e.append(...kids); return e; }
+function field(name, o, k, opt = {}) {
+  const i = opt.list ? el('select') : el('input', { type: opt.text ? 'text' : 'number' });
+  if (opt.list) for (const x of opt.list) { const [v, t] = Array.isArray(x) ? x : [x, x]; i.append(el('option', { value: v, textContent: t })); }
+  else if (!opt.text) { i.min = opt.min || 0; i.step = opt.step || 'any'; if (opt.max) i.max = opt.max; }
+  if (opt.ph) i.placeholder = opt.ph;
+  i.value = o[k] === 0 && opt.blank ? '' : o[k];
+  i.addEventListener(opt.list ? 'change' : 'input', () => { o[k] = opt.text || opt.list ? i.value : T.num(i.value); if (opt.on) opt.on(i.value); update(); });
+  if (!name) { i.setAttribute('aria-label', opt.aria); return i; }
+  return el('label', {}, name, i);
+}
+function check(name, o, k) { const i = el('input', { type: 'checkbox', checked: !!o[k] }); i.onchange = () => { o[k] = i.checked; update(); }; return el('label', { className: 'ch' }, i, name); }
+const months = []; for (let k = 8; k < 24; k++) months.push([`${2026 + Math.floor(k / 12)}-${String(k % 12 + 1).padStart(2, '0')}`, `${T.MON[k % 12]} ${2026 + Math.floor(k / 12)}`]);
+function renderBase() {
+  $('base').replaceChildren(
+    field('Название школы', s, 'school', { text: 1, ph: 'МБОУ «СОШ № 1»' }),
+    field('Месяц', s, 'ym', { list: months, on: renderTeachers }),
+    field('Рабочая неделя', s, 'week', { list: [['5', '5 дней'], ['6', '6 дней']], on: v => { s.week = +v; s.ydays = s.week === 5 ? 247 : 299; s.t.forEach(auto); renderRates(); renderTeachers(); } }),
+    field('Подразделение', s, 'dept', { text: 1, ph: 'если есть' }), field('ОКПО', s, 'okpo', { text: 1 }), field('Номер табеля', s, 'num', { min: 1, step: 1 }));
+}
+function renderRates() {
+  const b = $('ratebox'), pair = (n, a, c) => el('div', { className: 'pair' }, el('span', { textContent: n }), a, c || el('span'));
+  b.replaceChildren(el('div', { className: 'grid' },
+    field('Районный коэффициент и надбавка, %', s, 'rk'), field('Классное руководство, федеральная, ₽', s, 'fed'), field('Классное руководство, региональная, ₽', s, 'reg'), field('Заведование кабинетом, ₽', s, 'kab'),
+    field('Рабочих дней в году', s, 'ydays'), field('МРОТ 2026, ₽', s.mrot, 0), field('МРОТ 2027, ₽', s.mrot, 1)),
+    el('h3', { textContent: 'Оклад за ставку, ₽, и норма часов в неделю' }), ...s.pos.map(p => pair(p[0], field('', p, 1, { aria: p[0] + ': оклад' }), field('', p, 2, { aria: p[0] + ': норма часов' }))),
+    el('h3', { textContent: 'Надбавка за категорию, %' }), ...s.cat.map(p => pair(p[0], field('', p, 1, { aria: p[0] + ': процент' }))),
+    el('h3', { textContent: 'Надбавка за стаж: от скольких лет и сколько %' }), ...s.st.map((p, i) => pair(i ? `Ступень ${i + 1}` : 'С начала работы', i ? field('', p, 0, { aria: `Ступень ${i + 1}: лет` }) : el('span', { textContent: '0 лет' }), field('', p, 1, { aria: `Ступень ${i + 1}: процент` }))),
+    el('h3', { textContent: 'Проверка тетрадей, %' }), ...s.sub.map(p => pair(p[0], field('', p, 1, { aria: p[0] + ': процент за тетради' }))));
+}
+function auto(t) { if (t.auto) t.w = T.spread(T.num(t.h[0]) + T.num(t.h[1]) + T.num(t.h[2]), s.week); else if (s.week === 5) t.w[5] = 0; }
+function card(t, n) {
+  const box = el('div', { className: 'card' }), days = el('div', { className: 'days' }), abs = el('div');
+  const drawDays = () => days.replaceChildren(...['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'].slice(0, s.week).map((d, i) => field(d, t.w, i, { step: .5, max: 24, on: () => { t.auto = false; } })));
+  const hours = { step: .5, max: 70, blank: 1, on: () => { auto(t); drawDays(); } };
+  const drawAbs = () => { const l = t.abs[s.ym] || []; abs.replaceChildren(...l.map((a, i) => el('div', { className: 'abs' },
+    field('Причина', a, 'c', { list: T.CODES.map(c => [c[0], `${c[0]} — ${c[1]}`]) }), field('С числа', a, 'a', { min: 1, max: 31, step: 1 }), field('По число', a, 'b', { min: 1, max: 31, step: 1 }),
+    el('button', { className: 'rm', textContent: 'Убрать', onclick: () => { l.splice(i, 1); drawAbs(); update(); } })))); };
+  const even = el('button', { textContent: 'Разложить поровну', onclick: () => { t.auto = true; auto(t); drawDays(); update(); } });
+  drawDays(); drawAbs();
+  box.append(el('div', { className: 'top' }, el('strong', { textContent: `Учитель ${n + 1}` }), el('button', { className: 'rm', textContent: 'Удалить', onclick: () => { if (t.fio && !confirm(`Удалить: ${t.fio}?`)) return; s.t.splice(n, 1); if (!s.t.length) s.t.push(T.teacher()); renderTeachers(); update(); } })),
+    el('div', { className: 'grid' }, field('ФИО', t, 'fio', { text: 1, ph: 'Иванова Анна Андреевна' }), field('Должность', t, 'pos', { list: s.pos.map(p => p[0]) }), field('Предмет', t, 'subj', { list: s.sub.map(p => p[0]) }), field('Категория', t, 'cat', { list: s.cat.map(p => p[0]) }), field('Стаж, полных лет', t, 'st', { max: 70, blank: 1 }), field('Учётный номер', t, 'no', { text: 1, ph: 'если есть' })),
+    el('h3', { textContent: 'Часы в неделю' }), el('div', { className: 'grid' }, field('1–4 классы', t.h, 0, hours), field('5–9 классы', t.h, 1, hours), field('10–11 классы', t.h, 2, hours)),
+    el('h3', { textContent: 'Часы по дням' }), days, el('p', { className: 'hint' }, 'Раскладываются сами. Исправьте, если расписание другое. ', even),
+    el('h3', { textContent: 'Доплаты' }), el('div', { className: 'grid' }, check('Классное руководство', t, 'kr'), check('Заведует кабинетом', t, 'kab'), field('Прочие доплаты, ₽', t, 'other', { blank: 1 })),
+    el('h3', { textContent: 'За выбранный месяц' }), abs, el('div', { className: 'grid' }, el('button', { textContent: 'Добавить отсутствие', onclick: () => { (t.abs[s.ym] = t.abs[s.ym] || []).push({ c: 'Б', a: 1, b: 1 }); drawAbs(); update(); } }), field('Замещение, часов за месяц', Object.assign(t.zam, { [s.ym]: t.zam[s.ym] || 0 }), s.ym, { step: .5, blank: 1 })));
+  return box;
+}
+function renderTeachers() { $('teachers').replaceChildren(...s.t.map(card)); $('add').disabled = s.t.length >= T.N; }
+const rub = v => v.toLocaleString('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+function update() {
+  let saved = true; try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { saved = false; }
+  const c = T.compute(s), w = [], last = T.calendar(s.ym, s.week).last;
+  $('rt').textContent = 'Итог: ' + months.find(m => m[0] === s.ym)[1].toLowerCase();
+  $('rows').replaceChildren(...c.rows.map(r => el('tr', {}, ...[r.fio, rub(r.month), `${r.days} из ${r.norm}`, rub(r.pay)].map(x => el('td', { textContent: x })))));
+  if (!c.rows.length) $('rows').append(el('tr', {}, el('td', { colSpan: 4, textContent: 'Впишите ФИО учителя, и здесь появится расчёт.' })));
+  $('foot').replaceChildren(...(c.rows.length > 1 ? [el('tr', {}, ...['Всего', rub(c.rows.reduce((a, r) => a + r.month, 0)), '', rub(c.rows.reduce((a, r) => a + r.pay, 0))].map(x => el('td', { textContent: x })))] : []));
+  s.t.forEach((t, i) => { if (!t.fio.trim() && t.h.some(T.num)) w.push(`Учитель ${i + 1}: нет ФИО, в файл не попадёт.`);
+    if (t.fio.trim()) for (const a of t.abs[s.ym] || []) if (T.num(a.b) < T.num(a.a) || T.num(a.a) < 1 || T.num(a.b) > last) w.push(`${t.fio}: проверьте даты отсутствия.`); });
+  for (const r of c.rows) { if (!r.load) w.push(`${r.fio}: не указаны часы в неделю.`); else if (r.bad) w.push(`${r.fio}: по дням ${r.week} ч, а в неделю ${r.load} ч.`); if (r.lack > 0) w.push(`${r.fio}: до МРОТ не хватает ${rub(r.lack)} ₽. В сумму к начислению это не входит.`); }
+  if (!saved) w.push('Браузер не сохраняет данные. Скачайте файл до закрытия страницы.');
+  $('warn').replaceChildren(...w.map(x => el('li', { textContent: x }))); $('get').disabled = !c.rows.length;
+}
+$('add').onclick = () => { s.t.push(T.teacher()); renderTeachers(); update(); $('teachers').lastChild.querySelector('input').focus(); };
+$('clear').onclick = () => { if (!confirm('Удалить все введённые данные?')) return; s = T.defaults(); s.t.push(T.teacher()); all(); };
+$('get').onclick = async () => {
+  const m = $('msg'); $('get').disabled = true; m.className = ''; m.textContent = 'Собираю файл…';
+  try {
+    const r = await fetch('tarifikaciya-i-tabel.xlsx'); if (!r.ok) throw new Error('шаблон не загрузился');
+    const blob = await T.build(JSZip, await r.arrayBuffer(), s), a = el('a', { href: URL.createObjectURL(blob), download: `Табель_${s.ym}.xlsx` });
+    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); m.textContent = `Готово: Табель_${s.ym}.xlsx в папке загрузок.`;
+  } catch (e) { m.className = 'bad'; m.textContent = 'Не получилось собрать файл: ' + e.message + '. Проверьте интернет и попробуйте ещё раз.'; }
+  $('get').disabled = false;
+};
+function all() { renderBase(); renderRates(); renderTeachers(); update(); }
+all();
+</script>
 </body>
 </html>
