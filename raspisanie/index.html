@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<title>Калькулятор расписания уроков</title>
+<meta name="claude:search" content="Калькулятор и генератор школьного расписания для российских школ, 1–11 классы. Составляет расписание нескольких классов без накладок учителей, считает недельную нагрузку и баллы трудности, проверяет по СанПиН 1.2.3685-21, СП 2.4.2.4283-26 и учебному плану 2026/27. Синяя шапка и недельная сетка уроков. School timetable generator.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1430);--ink:light-dark(#141a33,#eceffd);--mute:light-dark(#535b7a,#a9b1d6);--line:light-dark(#c9d3f2,#303a6b);--card:light-dark(#fff,#161e42);--soft:light-dark(#edf1fd,#1a234c);--blue:light-dark(#2340a8,#2a45ac);--link:light-dark(#2340a8,#a5b8ff);--red:light-dark(#c8102e,#ff7a8a);--heat:light-dark(#e8455a,#e0506a);--ok:light-dark(#2340a8,#a5b8ff);--warn:light-dark(#8a5300,#ffc46b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Golos Text","Segoe UI",Arial,sans-serif;overflow-x:clip}
+header,main,footer{padding:20px max(3vw,16px)}
+header{background:var(--blue);color:#fff}
+header>div,main>*,footer>*{max-width:1240px;margin-inline:auto}
+h1{font-size:clamp(28px,4.4vw,42px);line-height:1.05;font-weight:800;margin:0 0 6px}
+h2{font-size:22px;line-height:1.2;margin:32px 0 10px}
+p{margin:0 0 10px;max-width:72ch}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button,select,input{font:inherit;color:inherit;border:1px solid var(--line);background:var(--card);border-radius:6px;min-height:44px;padding:6px 12px}
+button{cursor:pointer;font-weight:500}button:disabled{opacity:.45;cursor:default}
+button:hover:not(:disabled){border-color:var(--link)}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+header button{background:transparent;color:#fff;border-color:#ffffff80}
+header button.go{background:#fff;color:#1b3185;font-weight:600}
+.set{display:flex;flex-wrap:wrap;gap:12px;margin-top:14px}
+.set label{font-size:14px;display:grid;gap:3px}.set select,.set input{color:var(--ink)}
+.set input[type=number],.set input[type=time]{width:112px}
+progress{width:100%;height:6px;display:block;accent-color:#fff;margin-top:12px;visibility:hidden}
+nav{display:flex;gap:4px;overflow-x:auto;border-bottom:2px solid var(--line);margin-bottom:16px}
+nav button{border:0;border-radius:0;background:none;flex:none;border-bottom:4px solid transparent}
+nav button[aria-selected=true]{border-color:var(--red);font-weight:600}
+.chip{min-width:56px}.chip[aria-pressed=true]{background:var(--blue);color:#fff;border-color:var(--blue)}
+.chip i{font-style:normal;color:var(--red);font-weight:800;margin-left:4px}.chip[aria-pressed=true] i{color:#fff}
+.week{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:8px;margin-top:12px}
+.day{border:1px solid var(--line);border-radius:8px;background:var(--card);overflow:hidden}
+.day>div:first-child{padding:8px 10px;background:var(--soft)}
+.day b{display:block}.day small{font-size:13px;color:var(--mute)}
+.bar{height:8px;background:var(--bg);position:relative;margin-top:6px;border:1px solid var(--line)}
+.bar u,.bar s{position:absolute;top:0;bottom:0;left:0}.bar u{background:var(--link)}.bar.x u{background:var(--red)}
+.bar s{top:-4px;bottom:-4px;border-inline:2px solid var(--ink)}
+.les{display:block;width:100%;text-align:left;border:0;border-top:1px solid var(--line);border-radius:0;padding:6px 10px;min-height:74px;font-weight:400;line-height:1.25;background:color-mix(in srgb,var(--heat) calc(var(--p)*3%),var(--card))}
+.les span{display:block;font-size:13px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.les strong{font-weight:600;font-size:15px;display:block;overflow-wrap:anywhere;hyphens:auto}
+.les[aria-pressed=true]{outline:3px solid var(--link);outline-offset:-3px}
+.les.bad{box-shadow:inset 0 0 0 3px var(--red)}.les.put{min-height:44px;color:var(--link);background:none}
+.rov{padding:6px 10px;border-top:1px solid var(--line);font-size:14px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:0 36px}
+ul{list-style:none;padding:0;margin:0}
+.chk li{display:grid;grid-template-columns:84px minmax(0,1fr);gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+.chk em{font-style:normal;font-weight:600;font-size:14px}.ok em{color:var(--ok)}.warn em{color:var(--warn)}.bad em{color:var(--red)}
+.chk small{display:block;font-size:13px;color:var(--mute)}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:5px 8px;border-bottom:1px solid var(--line);vertical-align:middle}th{font-weight:600;font-size:14px}
+td input{width:100%;min-width:62px;padding:4px 6px}td input.w{min-width:150px}
+.big td{min-width:120px;vertical-align:top}.big td small{display:block;font-size:13px;color:var(--mute)}
+.note{color:var(--mute);font-size:14px}a{color:var(--link)}
+td label{display:inline-flex;align-items:center;gap:3px;margin-right:8px;min-height:40px}input[type=checkbox]{min-height:0;width:20px;height:20px;accent-color:var(--blue)}
+td input[type=checkbox]{min-width:20px;width:20px}
+#msg{min-height:24px;margin:8px 0 0}
+@media(max-width:640px){.week{grid-template-columns:1fr}.les{min-height:52px}td input.w{min-width:120px}}
+@media print{header .row,header .set,nav,.noprint,footer{display:none}}
+</style></head><body>
+<header><div>
+<h1>Расписание уроков</h1>
+<p id="sum" aria-live="polite">Готовлю пример школы…</p>
+<div class="row"><button class="go" id="go">Составить расписание</button><button id="undo">Отменить</button><button id="copy">Копировать для Excel</button><button id="save" hidden>Скачать CSV</button><button id="print" hidden>Печать</button></div>
+<div class="set">
+<label>Учебная неделя<select id="s-days"><option value="5">5 дней</option><option value="6">6 дней</option></select></label>
+<label>Начало уроков<input id="s-start" type="time"></label>
+<label>Урок, мин<input id="s-len" type="number" min="30" max="45"></label>
+<label>Большие перемены<select id="s-big"><option value="2">две по 20 мин</option><option value="a20">20 мин после 2-го</option><option value="a30">30 мин после 2-го</option><option value="b20">20 мин после 3-го</option><option value="b30">30 мин после 3-го</option></select></label>
+<label>Классов в спортзале<input id="s-gym" type="number" min="1" max="9"></label>
+<label>Часов на учителя<input id="s-cap" type="number" min="9" max="36"></label>
+</div>
+<progress id="pr" max="1" value="0"></progress>
+</div></header>
+<main>
+<nav role="tablist" id="tabs"></nav>
+<div id="view"></div>
+</main>
+<footer><p class="note">Данные хранятся только в этом браузере. Итоговое расписание утверждает школа.</p></footer>
+<script id="engine">
+/* ---------- Нормы ---------- */
+const DN=['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота'];
+const LIM={5:[0,21,23,23,23,29,30,32,33,33,34,34],6:[0,21,26,26,26,32,33,35,36,36,37,37]}; // табл. 6.6
+const DAYMAX=g=>g==1?4:g<5?5:g<7?6:7;
+const HW=[0,1,1.5,1.5,2,2,2.5,2.5,2.5,3.5,3.5,3.5];
+const BAND={5:[[0,17],[21,24],[17,18],[21,24],[0,17]],6:[[0,15],[17,18],[20,21],[16,17],[18,19],[0,14]]}; // МР 2.4.0331-23, табл. 1, вариант 2
+const HARD=g=>g<5?7:g==5||g==8||g==9?9:10;
+// Таблицы 6.9, 6.10, 6.11 СанПиН 1.2.3685-21; '*' — балл по аналогии (п. 190)
+const P1={'Русский язык':7,'Литературное чтение':5,'Иностранный язык':7,'Математика':8,'Информатика':6,'Окружающий мир':6,'ОРКСЭ':'5*','Изобразительное искусство':3,'Музыка':3,'Труд (технология)':2,'Физическая культура':1,'Курс по выбору школы':'5*'};
+const P5={'Русский язык':[8,12,11,7,6],'Литература':[4,6,4,4,7],'Иностранный язык':[9,11,10,8,9],'Математика':[10,13,0,0,0],'Алгебра':[0,0,10,9,7],'Геометрия':[0,0,12,10,8],'Вероятность и статистика':['','','10*','9*','7*'],'Информатика':[4,10,4,7,7],'История':[5,8,6,8,10],'Обществознание':[6,9,9,5,5],'ДНК России':['6*','9*','9*','5*','5*'],'География':['7*',7,6,6,5],'Физика':[0,0,8,9,13],'Химия':[0,0,0,10,12],'Биология':[10,8,7,7,7],'Изобразительное искусство':[3,3,1,0,0],'Музыка':[2,1,1,1,0],'Труд (технология)':[4,3,2,1,4],'Черчение':[0,0,0,5,4],'ОБЗР':[1,2,3,3,3],'Физическая культура':[3,4,2,2,2],'Курс по выбору школы':['5*','5*','5*','5*','5*']};
+const P10={'Русский язык':9,'Литература':8,'Иностранный язык':8,'Алгебра':10,'Геометрия':11,'Вероятность и статистика':'10*','Информатика':6,'История':5,'Обществознание':5,'География':3,'Физика':12,'Химия':11,'Биология':7,'ОБЗР':2,'Физическая культура':1,'Индивидуальный проект':'5*','Курс по выбору школы':'5*'};
+function pts(g,n){const v=g<5?P1[n]:g<10?(P5[n]||[])[g-5]:P10[n];return v?{p:parseInt(v),a:String(v).includes('*')}:{p:5,a:true}}
+// Учебный план 2026/27, обязательная часть, ч/нед
+const F1={'Русский язык':[5,5,5,5],'Литературное чтение':[4,4,4,4],'Иностранный язык':[0,2,2,2],'Математика':[4,4,4,4],'Окружающий мир':[2,2,2,2],'ОРКСЭ':[0,0,0,1],'Изобразительное искусство':[1,1,1,1],'Музыка':[1,1,1,1],'Труд (технология)':[1,1,1,1],'Физическая культура':[3,2,2,2]};
+const F5={'Русский язык':[5,6,4,3,3],'Литература':[3,3,2,2,3],'Иностранный язык':[2,3,3,3,3],'Математика':[5,5,0,0,0],'Алгебра':[0,0,3,3,3],'Геометрия':[0,0,2,2,2],'Вероятность и статистика':[0,0,1,1,1],'Информатика':[0,0,1,1,1],'История':[3,3,3,3,2],'Обществознание':[0,0,0,0,1],'География':[1,1,2,2,2],'ДНК России':[.5,0,0,0,0],'Физика':[0,0,2,2,3],'Химия':[0,0,0,2,2],'Биология':[1,1,1,2,2],'Изобразительное искусство':[1,1,1,0,0],'Музыка':[1,1,1,1,0],'Труд (технология)':[2,2,2,1,1],'Физическая культура':[2,2,2,2,2],'ОБЗР':[0,0,0,1,1]};
+const F10={'Русский язык':[2,2],'Литература':[3,3],'Иностранный язык':[3,3],'Алгебра':[2,3],'Геометрия':[2,1],'Вероятность и статистика':[1,1],'Информатика':[1,1],'История':[2,2],'Обществознание':[2,2],'География':[1,1],'Физика':[2,2],'Химия':[1,1],'Биология':[1,1],'Физическая культура':[2,2],'ОБЗР':[1,1],'Индивидуальный проект':[1,0]};
+const M={'Алгебра':4,'Геометрия':3};
+const PROF={'Технологический (инженерный)':{...M,'Физика':5},'Технологический (IT)':{...M,'Информатика':4},'Естественно-научный':{'Химия':3,'Биология':3},'Социально-экономический':{'Обществознание':4,'География':3},'Гуманитарный':{'Литература':5,'Обществознание':4},'Универсальный':{'Иностранный язык':5,'Биология':3,'Физическая культура':3}};
+function fup(g,prof){const o={},T=g<5?[F1,1]:g<10?[F5,5]:[F10,10];for(const n in T[0]){const h=T[0][n][g-T[1]];if(h)o[n]=h}if(g>9)Object.assign(o,PROF[prof]||{});return o}
+let uid=1;const nid=()=>'r'+(uid++)+Math.random().toString(36).slice(2,5);
+const nd=(S,c)=>c.g==1?5:S.days;
+const tot=c=>c.plan.reduce((a,r)=>a+r.h+r.x,0);
+function mkPlan(g,prof,days){const f=fup(g,prof),pl=[];for(const n in f)pl.push({id:nid(),n,h:f[n],x:0,p:pts(g,n).p,t:''});
+  let left=LIM[g==1?5:days][g]-pl.reduce((a,r)=>a+r.h,0);
+  const pe=pl.find(r=>r.n=='Физическая культура');if(left>=1&&pe.h<3){pe.x=1;left--}
+  if(left>0)pl.push({id:nid(),n:'Курс по выбору школы',h:0,x:left,p:5,t:''});return pl}
+/* ---------- Учителя ---------- */
+function grp(g,n){if(g<5)return ['Иностранный язык','Музыка','Физическая культура','Информатика'].includes(n)?n:null;
+  if(['Математика','Алгебра','Геометрия','Вероятность и статистика'].includes(n))return 'Математика';
+  if(['Русский язык','Литература'].includes(n))return 'Русский и литература';
+  if(['История','Обществознание','ДНК России'].includes(n))return 'История';return n}
+function tHours(S){const o={};for(const c of S.classes)for(const r of c.plan)if(r.t)o[r.t]=(o[r.t]||0)+r.h+r.x;return o}
+function assign(S,only){const H=tHours(S);
+  for(const c of S.classes){const by={};for(const r of c.plan){if(r.t&&only)continue;const k=grp(c.g,r.n);if(k===null){r.t='Классный '+c.g+c.l;continue}(by[k]=by[k]||[]).push(r)}
+    for(const k in by){const h=by[k].reduce((a,r)=>a+r.h+r.x,0);let i=1;
+      const same=only&&c.plan.find(r=>r.t&&grp(c.g,r.n)==k);let nm;
+      if(same)nm=same.t;else{while((H[k+' '+i]||0)+h>(c.g<5?Math.min(S.cap,18):S.cap)&&(H[k+' '+i]||0)>0)i++;nm=k+' '+i}
+      H[nm]=(H[nm]||0)+h;by[k].forEach(r=>r.t=nm)}}}
+/* ---------- Уроки ---------- */
+function units(c){const u=[],half=[];for(const r of c.plan){const h=r.h+r.x;for(let i=0;i<Math.floor(h);i++)u.push(r.id);if(h%1)half.push(r.id)}
+  while(half.length)u.push(half.splice(0,2).join('/'));return u}
+function info(c,k){const rs=k.split('/').map(i=>c.plan.find(r=>r.id==i)).filter(Boolean);const n=rs.map(r=>r.n);
+  return{k,n:n.join(' / '),s:n[0]||'?',p:rs.reduce((a,r)=>a+r.p,0)/(rs.length||1),ts:[...new Set(rs.map(r=>r.t).filter(Boolean))],pe:n.includes('Физическая культура')}}
+function sizes(N,D,g){const a=Array(D).fill(Math.floor(N/D));let r=N%D;for(const i of D==5?[1,3,4,0,2]:[2,4,1,0,3,5])if(r){a[i]++;r--}return a}
+function sync(S,c){const D=nd(S,c),need={};units(c).forEach(k=>need[k]=(need[k]||0)+1);
+  c.days=c.days||[];const extra=c.days.splice(D).flat();while(c.days.length<D)c.days.push([]);
+  c.days=c.days.map(d=>d.filter(k=>need[k]>0&&need[k]--));
+  const sz=sizes(units(c).length,D,c.g);for(const k in need)while(need[k]-->0){let b=0,bv=-99;c.days.forEach((d,i)=>{const v=sz[i]-d.length;if(v>bv){bv=v;b=i}});c.days[b].push(k)}
+  c.lock=(c.lock||[]).filter(z=>{const[d,i]=z.split('-');return c.days[d]&&c.days[d][i]})}
+function reset(S,c){const D=nd(S,c),un=units(c),sz=sizes(un.length,D,c.g),lock=new Set(c.lock||[]),old=c.days||[];
+  const out=sz.map(()=>[]);const keep={};
+  for(const z of [...lock]){const[d,i]=z.split('-').map(Number),k=(old[d]||[])[i],j=un.indexOf(k);if(j<0||i>=(sz[d]||0)){lock.delete(z);continue}un.splice(j,1);keep[z]=k}
+  un.sort(()=>Math.random()-.5);
+  sz.forEach((n,d)=>{for(let i=0;i<n;i++)out[d].push(keep[d+'-'+i]||un.pop())});c.days=out;c.lock=[...lock]}
+/* ---------- Подбор: имитация отжига ---------- */
+function solver(S){
+  const tid={},C=S.classes.map(c=>{const m={},W0=[];const D=nd(S,c);
+    const days=c.days.map(d=>d.map(k=>m[k]||(m[k]=mk(c,k))));
+    days.flat().forEach(u=>W0.push(u.p));const lock=new Set(c.lock);const free=[];days.forEach((d,i)=>d.forEach((_,j)=>lock.has(i+'-'+j)||free.push([i,j])));
+    return{c,D,g:c.g,sh:c.shift==2?1:0,days,free,W:W0.reduce((a,b)=>a+b,0)||1,hard:HARD(c.g),band:BAND[D]}});
+  function mk(c,k){const f=info(c,k);f.ti=f.ts.map(t=>{const q=t+'|'+(c.shift==2?1:0);return tid[q]??(tid[q]=Object.keys(tid).length)});return f}
+  const names=Object.keys(tid),occ=names.map(()=>new Int16Array(96)),off=names.map(q=>(S.off[q.slice(0,-2)]||[]));
+  const gym=[new Int16Array(96),new Int16Array(96)],at=(d,i)=>d*16+i;
+  const put=(c,d,i,u,v)=>{for(const t of u.ti)occ[t][at(d,i)]+=v;if(u.pe)gym[c.sh][at(d,i)]+=v};
+  C.forEach(c=>c.days.forEach((d,x)=>d.forEach((u,i)=>put(c,x,i,u,1))));
+  const pc=(c,d,i,u)=>{let s=0;for(const t of u.ti){s+=occ[t][at(d,i)]*100;if(off[t].includes(d))s+=100}if(u.pe&&gym[c.sh][at(d,i)]>=S.gym)s+=100;return s};
+  const win=(t,d)=>{let a=-1,b=-1,n=0;for(let i=0;i<12;i++)if(occ[t][d*16+i]){if(a<0)a=i;b=i;n++}return a<0?0:b-a+1-n};
+  function dc(c,d){const L=c.days[d],g=c.g;let s=0,sum=0,pe=false;const last={},cnt={};
+    for(let i=0;i<L.length;i++){const u=L[i],h=u.p>=c.hard;sum+=u.p;if(u.pe)pe=true;
+      if(u.s in last){cnt[u.s]++;s+=g<5?80:u.pe?40:last[u.s]==i-1?(u.s[0]=='Т'?0:7):32;if(cnt[u.s]>2)s+=60}else cnt[u.s]=1;last[u.s]=i;
+      if(h){if(i==0)s+=2;else if(i>=(g<5?3:4))s+=g<5?3:3+(i-4)*3;if(i&&L[i-1].p>=c.hard){s+=1.5;if(i>1&&L[i-2].p>=c.hard)s+=14}}
+      if(u.pe){if(i==0)s+=3;else if(L[i-1].p<c.hard)s+=1}}
+    if(L.length>DAYMAX(g)&&g<5&&!pe)s+=90;
+    const q=sum/c.W*100,[lo,hi]=c.band[d];if(q>hi+.45)s+=4+(q-hi-.45)*7;if(q<lo-.45)s+=4+(lo-.45-q)*7;return s}
+  function pa(c){let s=0,pr=false;for(const d of c.days){const h=d.some(u=>u.pe);if(h&&pr)s+=2.5;pr=h}return s}
+  function full(){let s=0;C.forEach(c=>{c.days.forEach((d,x)=>{s+=dc(c,x);d.forEach((u,i)=>{put(c,x,i,u,-1);s+=pc(c,x,i,u)/2;put(c,x,i,u,1)})});s+=pa(c)});return s}
+  const act=C.filter(c=>c.free.length>1);let cur=full(),best=Infinity,snap=null;
+  const store=()=>{best=cur;snap=C.map(c=>c.days.map(d=>d.map(u=>u.k)))};store();
+  return{n:act.length,best:()=>best,run(n,T){
+    for(let z=0;z<n&&act.length;z++){const c=act[Math.random()*act.length|0],F=c.free,A=F[Math.random()*F.length|0],B=F[Math.random()*F.length|0];
+      const[a,i]=A,[b,j]=B,u=c.days[a][i],v=c.days[b][j];if(u.k==v.k)continue;
+      const ds=a==b?[a]:[a,b],ts=u.ti.concat(v.ti);let o=pa(c),w=0;for(const d of ds){o+=dc(c,d);for(const t of ts)w+=win(t,d)}
+      put(c,a,i,u,-1);put(c,b,j,v,-1);o+=pc(c,a,i,u)+pc(c,b,j,v);let e=pc(c,b,j,u)+pc(c,a,i,v);
+      c.days[a][i]=v;c.days[b][j]=u;put(c,a,i,v,1);put(c,b,j,u,1);
+      e+=pa(c);let w2=0;for(const d of ds){e+=dc(c,d);for(const t of ts)w2+=win(t,d)}
+      const dl=e-o;if(dl+(w2-w)*.5<=0||Math.random()<Math.exp(-(dl+(w2-w)*.5)/T))cur+=dl;
+      else{put(c,a,i,v,-1);put(c,b,j,u,-1);c.days[a][i]=u;c.days[b][j]=v;put(c,a,i,u,1);put(c,b,j,v,1)}
+      if(cur<best-.01&&T<3)store()}
+    if(cur<best)store()},
+  apply(){S.classes.forEach((c,i)=>c.days=snap[i])}}}
+/* ---------- Звонки ---------- */
+const tm=s=>{const[a,b]=s.split(':');return a*60+ +b},hm=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+function brk(S,i){if(S.big=='2')return i==2||i==3?20:10;return i==(S.big[0]=='a'?2:3)?+S.big.slice(1):10}
+function bells(S,c,d,n){const one=c.g==1,len=one?(S.per=='jan'?40:35):Math.min(S.len,99);
+  let t=c.shift==2?start2(S):tm(S.start);if(S.rov&&d==0&&c.shift!=2)t+=60;const r=[];
+  for(let i=1;i<=n;i++){r.push([t,t+len]);t+=len+(one&&i==2?40:brk(S,i))}return r}
+function endOf(S,sh){let e=0;for(const c of S.classes)if((c.shift==2?2:1)==sh)(c.days||[]).forEach((d,i)=>{if(d.length)e=Math.max(e,bells(S,c,i,d.length).pop()[1])});return e}
+function start2(S){return S.st2?tm(S.st2):(endOf(S,1)||tm(S.start)-30)+30}
+/* ---------- Проверка ---------- */
+function clashes(S){const m={},gy={},bad={};S.classes.forEach(c=>c.days.forEach((d,x)=>d.forEach((k,i)=>{const u=info(c,k),z=(c.shift==2?2:1)+'|'+x+'|'+i,me=c.id+'|'+x+'|'+i;
+    u.ts.forEach(t=>{(m[t+'|'+z]=m[t+'|'+z]||[]).push(me);if((S.off[t]||[]).includes(x))(bad[me]=bad[me]||[]).push('у учителя «'+t+'» нерабочий день')});if(u.pe)(gy[z]=gy[z]||[]).push(me)})));
+  for(const q in m)if(m[q].length>1)m[q].forEach(e=>(bad[e]=bad[e]||[]).push('учитель «'+q.split('|')[0]+'» занят в двух классах'));
+  for(const q in gy)if(gy[q].length>S.gym)gy[q].forEach(e=>(bad[e]=bad[e]||[]).push('спортзал переполнен'));return bad}
+const fr=x=>String(Math.round(x*10)/10).replace('.',',');
+function stat(S,c){const D=nd(S,c),d=c.days.map(L=>L.map(k=>info(c,k))),sum=d.map(L=>L.reduce((a,u)=>a+u.p,0)),W=sum.reduce((a,b)=>a+b,0)||1;return{D,d,sum,W,pct:sum.map(x=>x/W*100)}}
+function check(S,c,bad){const R=[],g=c.g,q=stat(S,c),{D,d,pct,sum}=q,T=tot(c),mx=LIM[D][g];
+  const add=(s,t,x,src)=>R.push({s,t,x,src}),n=c.days.flat().length,un=units(c).length;
+  add(T>mx?'bad':T<mx?'warn':'ok',`Недельная нагрузка: ${fr(T)} из ${mx} ч`,T>mx?`Уберите ${fr(T-mx)} ч из учебного плана.`:T<mx?`Можно добавить ${fr(mx-T)} ч.`:'', 'СанПиН 1.2.3685-21, табл. 6.6');
+  const f=fup(g,c.prof),miss=Object.keys(f).filter(k=>c.plan.filter(r=>r.n==k).reduce((a,r)=>a+r.h+r.x,0)<f[k]);
+  add(miss.length?'bad':'ok','Обязательная часть учебного плана',miss.length?'Меньше нормы: '+miss.map(k=>`${k} (нужно ${fr(f[k])})`).join(', '):'','ФОП, 2026/27 учебный год');
+  const lim=DAYMAX(g),ov=d.map((L,i)=>[L,i]).filter(([L])=>L.length>lim),legal=g<5&&ov.length<=1&&ov.every(([L])=>L.length==lim+1&&L.some(u=>u.pe));
+  add(ov.length&&!legal?'bad':'ok',`Уроков в день: не более ${lim}${g<5?`, один раз ${lim+1} за счёт физкультуры`:''}`,ov.length&&!legal?'Превышение: '+ov.map(([L,i])=>DN[i].toLowerCase()+' '+L.length).join(', '):'','СП 2.4.2.4283-26, п. 27');
+  const lt=[2,3].filter(i=>sum[i]<sum[i-1]&&sum[i]<sum[i+1]&&d[i].length<=Math.max(d[i-1].length,d[i+1].length));
+  add(lt.length?'ok':'bad','Облегчённый день в среду или четверг',lt.length?`${DN[lt[0]]}: ${fr(pct[lt[0]])}% недельной трудности`:'Среда и четверг не легче соседних дней.','СП 2.4.2.4283-26, п. 27');
+  const o=pct.map((p,i)=>[Math.round(p),i]).filter(([p,i])=>p<BAND[D][i][0]||p>BAND[D][i][1]);
+  add(o.length?'warn':'ok','Распределение трудности по дням',o.length?'Вне коридора: '+o.map(([p,i])=>`${DN[i].toLowerCase()} ${p}% (${BAND[D][i][0]?BAND[D][i].join('–'):'до '+BAND[D][i][1]}%)`).join(', '):'','МР 2.4.0331-23, табл. 1 (рекомендация)');
+  const H=HARD(g);let tr=0,late=0;d.forEach(L=>L.forEach((u,i)=>{if(u.p>=H){if(i>1&&L[i-1].p>=H&&L[i-2].p>=H)tr++;if(i>=(g<5?4:5))late++}}));
+  add(tr?'warn':'ok','Нет трёх трудных уроков подряд',tr?`Нашлось: ${tr}. Трудные для ${g} класса — от ${H} баллов.`:'','МР 2.4.0331-23, п. 3.3 (рекомендация)');
+  add(late?'warn':'ok','Трудные предметы не на последних уроках',late?`Стоят ${g<5?'пятыми':'шестыми или седьмыми'}: ${late}.`:'','МР 2.4.0331-23 (рекомендация)');
+  if(g<5){const db=d.filter(L=>L.some((u,i)=>i&&L[i-1].s==u.s)).length;add(db?'bad':'ok','Нет сдвоенных уроков',db?'В 1–4 классах они запрещены, кроме лыж и плавания.':'','СанПиН 1.2.3685-21, табл. 6.6')}
+  if(c.shift==2){const no=[1,5,9,10,11].includes(g);add(no?'bad':'ok',no?`${g} класс должен учиться в первую смену`:'Вторая смена разрешена','','СП 2.4.2.4283-26, п. 27')}
+  const sh=c.shift==2?2:1,b=endOf(S,sh),st=sh==2?start2(S):tm(S.start),gap=sh==2&&endOf(S,1)?st-endOf(S,1):99,e=[];
+  if(st<480)e.push('начало раньше 8:00');if(b>1140)e.push(`смена заканчивается в ${hm(b)}`);if(gap<30)e.push('между сменами меньше 30 минут');if(g>1&&S.len>45)e.push('урок длиннее 45 минут');
+  add(e.length?'bad':'ok','Начало не раньше 8:00, окончание не позже 19:00',e.join('; '),'СП 2.4.2.4283-26, п. 27; СанПиН, табл. 6.6');
+  const my=Object.keys(bad).filter(k=>k.startsWith(c.id+'|'));
+  add(my.length?'bad':'ok','Учителя и спортзал без накладок',[...new Set(my.flatMap(k=>{const[,x,i]=k.split('|');return bad[k].map(m=>`${DN[x].toLowerCase()}, ${+i+1}-й урок: ${m}`)}))].slice(0,4).join('; '),'Организационная проверка');
+  if(n!=un)add('bad','Расписаны не все уроки',`${n} из ${un}`,'');return R}
+function newClass(S,g,l,prof){const c={id:nid(),g,l,shift:1,prof:g>9?prof||'Универсальный':'',days:[],lock:[]};c.plan=mkPlan(g,c.prof,S.days);S.classes.push(c);return c}
+function sample(){const S={v:1,days:5,start:'08:00',len:45,big:'2',gym:2,cap:27,rov:true,per:'jan',st2:'',off:{},classes:[],cur:'',tab:'class',day:0,te:'',demo:true};
+  [[5,'А'],[5,'Б'],[1,'А'],[3,'А'],[6,'А'],[7,'А'],[8,'А'],[9,'А'],[10,'А','Технологический (инженерный)'],[11,'А','Социально-экономический']].forEach(a=>newClass(S,...a));
+  srt(S);assign(S);S.classes.forEach(c=>reset(S,c));S.cur=S.classes.find(c=>c.g==5).id;return S}
+function srt(S){S.classes.sort((a,b)=>a.g-b.g||a.l.localeCompare(b.l))}
+</script>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),KEY='raspisanie-v1';
+let S,sel=null,hist=[],busy=false,note='';
+function gymTip(){for(const s of[1,2]){const cs=S.classes.filter(c=>(c.shift==2?2:1)==s),need=cs.flatMap(c=>c.days.flat().map(k=>info(c,k).pe)).filter(Boolean).length;let cap=0;for(let d=0;d<S.days;d++)cap+=Math.max(0,...cs.map(c=>(c.days[d]||[]).length))*S.gym;
+  if(need>cap)return` Спортзал не вмещает физкультуру: нужно ${need} мест, есть ${cap}. Увеличьте «Классов в спортзале» или часть классов переведите во вторую смену.`}return''}
+const cur=()=>S.classes.find(c=>c.id==S.cur)||S.classes[0];
+const pack=()=>JSON.stringify(S);
+function persist(){try{localStorage.setItem(KEY,pack())}catch(e){}window.claude?.hot?.snapshot(()=>({S}))}
+function mark(){hist.push(pack());if(hist.length>40)hist.shift()}
+const opt=(a,v)=>a.map(x=>`<option${x==v?' selected':''}>${esc(x)}</option>`).join('');
+const TABS=[['class','Класс'],['school','Вся школа'],['teach','Учителя'],['bell','Звонки'],['norm','Нормы']];
+function draw(){
+  const bad=clashes(S),res=S.classes.map(c=>check(S,c,bad)),nb=res.flat().filter(r=>r.s=='bad').length,nw=res.flat().filter(r=>r.s=='warn').length;
+  if(!busy)$('sum').textContent=`${S.demo?'Пример школы. ':''}Классов: ${S.classes.length}, уроков в неделю: ${S.classes.reduce((a,c)=>a+c.days.flat().length,0)}. `+(nb?`Нарушений: ${nb}.`:'Нарушений обязательных норм нет.')+(nw?` Отступлений от рекомендаций: ${nw}.`:'')+gymTip();
+  $('tabs').innerHTML=TABS.map(t=>`<button role="tab" aria-selected="${S.tab==t[0]}" data-tab="${t[0]}">${t[1]}</button>`).join('');
+  for(const[k,v]of[['days',S.days],['start',S.start],['len',S.len],['big',S.big],['gym',S.gym],['cap',S.cap]])$('s-'+k).value=v;
+  $('undo').disabled=!hist.length||busy;$('go').disabled=busy;
+  $('view').innerHTML=({class:vClass,school:vSchool,teach:vTeach,bell:vBell,norm:vNorm})[S.tab](bad,res);persist()}
+function vClass(bad,res){const c=cur();if(!c)return addForm();const q=stat(S,c),r=check(S,c,bad),mxl=Math.max(...c.days.map(d=>d.length));
+  const chips=S.classes.map((x,i)=>{const b=res[i].filter(z=>z.s=='bad').length;return`<button class="chip" data-cls="${x.id}" aria-pressed="${x==c}">${x.g}${esc(x.l)}${b?`<i title="нарушений: ${b}">!</i>`:''}</button>`}).join('');
+  const week=c.days.map((L,d)=>{const t=bells(S,c,d,L.length),[lo,hi]=BAND[q.D][d],p=q.pct[d],rp=Math.round(p);
+    return`<section class="day"><div><b>${DN[d]}</b><small>${L.length} ур., ${fr(q.sum[d])} б., ${rp}%</small><div class="bar ${rp<lo||rp>hi?'x':''}" title="Рекомендовано ${lo?lo+'–':'до '}${hi}%"><u style="width:${Math.min(100,p/30*100)}%"></u><s style="left:${lo/30*100}%;width:${(hi-lo)/30*100}%"></s></div></div>`+
+    (S.rov&&d==0&&c.shift!=2?`<div class="rov">Разговоры о важном<br><small>${S.start}–${hm(tm(S.start)+30)}, внеурочное</small></div>`:'')+
+    q.d[d].map((u,i)=>{const e=bad[c.id+'|'+d+'|'+i],lk=c.lock.includes(d+'-'+i);return`<button class="les ${e?'bad':''}" draggable="true" data-les="${d}-${i}" aria-pressed="${sel==d+'-'+i}" style="--p:${u.p}" title="${esc(e?e.join('; '):u.n+' — '+u.ts.join(', '))}"><span>${i+1}. ${hm(t[i][0])}–${hm(t[i][1])}${lk?', закреплён':''}</span><strong lang="ru">${esc(u.n)}</strong><span>${fr(u.p)} б. ${esc(u.ts.join(', '))}</span></button>`}).join('')+
+    (sel&&L.length<=mxl?`<button class="les put" data-put="${d}">Сюда, ${L.length+1}-м</button>`:'')+`</section>`}).join('');
+  const names=Object.keys(c.g<5?P1:c.g<10?P5:P10),f=fup(c.g,c.prof);
+  const plan=c.plan.map(z=>`<tr><td><input class="w" list="subj" id="n-${z.id}" data-r="${z.id}" data-f="n" value="${esc(z.n)}" aria-label="Предмет"></td><td><input type="number" step=".5" min="0" max="12" id="h-${z.id}" data-r="${z.id}" data-f="h" value="${z.h}" aria-label="Обязательные часы"></td><td><input type="number" step=".5" min="0" max="12" id="x-${z.id}" data-r="${z.id}" data-f="x" value="${z.x}" aria-label="Часы школы"></td><td><input type="number" min="1" max="13" id="p-${z.id}" data-r="${z.id}" data-f="p" value="${z.p}" aria-label="Баллы трудности"></td><td><input class="w" list="tch" id="t-${z.id}" data-r="${z.id}" data-f="t" value="${esc(z.t)}" aria-label="Учитель"></td><td><button data-del="${z.id}" aria-label="Удалить ${esc(z.n)}">×</button></td></tr>`).join('');
+  return`<div class="row noprint">${chips}</div>${addForm(c)}
+  <div class="row noprint" id="tools">${sel?`<button data-act="lock">${c.lock.includes(sel)?'Открепить урок':'Закрепить урок'}</button><button data-act="clear">Снять выбор</button>`:''}</div>
+  <p id="msg" class="note">${esc(note)||(sel?'Нажмите второй урок, чтобы поменять их местами.':'Чем розовее урок, тем он труднее. Чтобы поменять два урока местами, нажмите на них по очереди или перетащите.')}</p>
+  <div class="week" style="--n:${q.D}">${week}</div>
+  <p class="note" style="margin-top:8px">Полоса у дня показывает долю недельной трудности, скобки — рекомендуемый коридор.${c.g==1&&S.per=='sep'?' В сентябре и октябре в 1 классе проводят по 3 урока в день, остальные часы заменяют экскурсиями и играми.':''}</p>
+  <div class="cols"><section><h2>Проверка ${c.g}${esc(c.l)}</h2><ul class="chk">${r.map(z=>`<li class="${z.s}"><em>${{ok:'Норма',warn:'Совет',bad:'Нарушение'}[z.s]}</em><div>${esc(z.t)}${z.x?'<br>'+esc(z.x):''}<small>${esc(z.src)}</small></div></li>`).join('')}</ul></section>
+  <section class="noprint"><h2>Учебный план: ${fr(tot(c))} из ${LIM[q.D][c.g]} ч</h2><div class="scroll"><table><thead><tr><th>Предмет</th><th>Обяз.</th><th>Школа</th><th>Баллы</th><th>Учитель</th><th></th></tr></thead><tbody>${plan}</tbody></table></div>
+  <datalist id="subj">${names.map(n=>`<option value="${esc(n)}">`).join('')}</datalist><datalist id="tch">${Object.keys(tHours(S)).map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
+  <div class="row" style="margin-top:10px"><button data-act="addrow">Добавить предмет</button><button data-act="replan">Вернуть план ФОП</button></div>
+  <p class="note" style="margin-top:10px">0,5 часа означает урок через неделю или одно полугодие: такие предметы делят одну клетку.</p></section></div>`}
+function addForm(c){return`<div class="row noprint" style="margin-top:10px"><select id="a-g" aria-label="Параллель">${opt([1,2,3,4,5,6,7,8,9,10,11],c?.g||5)}</select><input id="a-l" aria-label="Буква" value="${esc(nextL(c?.g||5))}" maxlength="3" style="width:64px"><button data-act="addcls">Добавить класс</button>${c?`<select id="c-shift" aria-label="Смена"><option value="1">1-я смена</option><option value="2"${c.shift==2?' selected':''}>2-я смена</option></select>${c.g>9?`<select id="c-prof" aria-label="Профиль">${opt(Object.keys(PROF),c.prof)}</select>`:''}<button data-act="delcls">Удалить ${c.g}${esc(c.l)}</button><button data-act="fresh">Начать с чистого листа</button>`:''}</div>`}
+function nextL(g){const u=S.classes.filter(c=>c.g==g).map(c=>c.l);return[...'АБВГДЕЖЗИКЛМН'].find(l=>!u.includes(l))||'П'}
+function vSchool(bad){const D=S.days;if(S.day>=D)S.day=0;const cs=S.classes,n=Math.max(0,...cs.map(c=>(c.days[S.day]||[]).length));
+  return`<div class="row">${DN.slice(0,D).map((x,i)=>`<button class="chip" data-day="${i}" aria-pressed="${i==S.day}">${x}</button>`).join('')}</div><div class="scroll" style="margin-top:12px"><table class="big"><thead><tr><th>Урок</th>${cs.map(c=>`<th>${c.g}${esc(c.l)}${c.shift==2?', 2 см.':''}</th>`).join('')}</tr></thead><tbody>${Array.from({length:n},(_,i)=>`<tr><th>${i+1}</th>${cs.map(c=>{const k=(c.days[S.day]||[])[i];if(!k)return'<td></td>';const u=info(c,k),e=bad[c.id+'|'+S.day+'|'+i];return`<td style="background:color-mix(in srgb,var(--heat) ${u.p*3}%,var(--card));${e?'box-shadow:inset 0 0 0 3px var(--red)':''}" title="${esc((e||[]).join('; '))}">${esc(u.n)}<small>${esc(u.ts.join(', '))}</small></td>`}).join('')}</tr>`).join('')}</tbody></table></div>`}
+function tGrid(t){const g=Array.from({length:S.days},()=>({}));S.classes.forEach(c=>c.days.forEach((d,x)=>d.forEach((k,i)=>{const u=info(c,k);if(u.ts.includes(t)){const z=(c.shift==2?100:0)+i;(g[x][z]=g[x][z]||[]).push(`${c.g}${c.l} ${u.n}`)}})));return g}
+function wins(g){let w=0;g.forEach(d=>[0,100].forEach(b=>{const k=Object.keys(d).map(Number).filter(z=>z>=b&&z<b+100);if(k.length)w+=Math.max(...k)-Math.min(...k)+1-k.length}));return w}
+function vTeach(){const H=tHours(S),ns=Object.keys(H).sort((a,b)=>a.localeCompare(b,'ru',{numeric:true}));if(!ns.length)return'<p>Сначала добавьте класс.</p>';if(!H[S.te])S.te=ns[0];const g=tGrid(S.te),sl=[...new Set(g.flatMap(d=>Object.keys(d).map(Number)))].sort((a,b)=>a-b);
+  return`<p>Впишите настоящие фамилии: имя сменится во всех классах. Отметьте нерабочие дни и составьте расписание заново.</p>
+  <div class="row"><label>Расписание учителя <select id="te">${opt(ns,S.te)}</select></label><button data-act="reassign">Распределить учителей заново</button></div>
+  <div class="scroll" style="margin:12px 0 24px"><table class="big"><thead><tr><th>Урок</th>${DN.slice(0,S.days).map(d=>`<th>${d}</th>`).join('')}</tr></thead><tbody>${sl.map(i=>`<tr><th>${i%100+1}${i>=100?' (2 см.)':''}</th>${g.map(d=>`<td>${esc((d[i]||[]).join('; '))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+  <h2>Нагрузка: ${fr(Object.values(H).reduce((a,b)=>a+b,0))} ч, ${fr(Object.values(H).reduce((a,b)=>a+b,0)/18)} ставки по 18 ч</h2>
+  <div class="scroll"><table><thead><tr><th>Учитель</th><th>Часы</th><th>Ставки</th><th>Окна</th><th>Не работает</th></tr></thead><tbody>${ns.map((t,i)=>`<tr><td><input class="w" id="tn-${i}" data-tn="${esc(t)}" value="${esc(t)}" aria-label="Имя учителя"></td><td>${fr(H[t])}</td><td>${fr(H[t]/18)}</td><td>${wins(tGrid(t))}</td><td style="white-space:nowrap">${DN.slice(0,S.days).map((d,j)=>`<label><input type="checkbox" id="of-${i}-${j}" data-off="${esc(t)}" data-d="${j}"${(S.off[t]||[]).includes(j)?' checked':''}>${['пн','вт','ср','чт','пт','сб'][j]}</label>`).join('')}</td></tr>`).join('')}</tbody></table></div>`}
+function vBell(){const mk=(t,c,d)=>{const n=c.g==1?(S.per=='sep'?3:5):7;return`<section><h2>${t}</h2><table><tbody>${S.rov&&d==0&&c.shift!=2?`<tr><td>Разговоры о важном</td><td>${S.start}–${hm(tm(S.start)+30)}</td><td>перерыв 30 мин</td></tr>`:''}${bells(S,c,d,n).map((x,i,a)=>`<tr><td>${i+1} урок</td><td>${hm(x[0])}–${hm(x[1])}</td><td>${a[i+1]?(c.g==1&&i==1?'динамическая пауза ':'перемена ')+(a[i+1][0]-x[1])+' мин':''}</td></tr>`).join('')}</tbody></table></section>`};
+  const has2=S.classes.some(c=>c.shift==2);
+  return`<div class="row"><label><input type="checkbox" id="s-rov"${S.rov?' checked':''}> «Разговоры о важном» в понедельник до уроков</label></div><div class="row" style="margin-top:10px"><label>1 класс сейчас <select id="s-per">${[['sep','сентябрь–октябрь'],['nov','ноябрь–декабрь'],['jan','январь–май']].map(x=>`<option value="${x[0]}"${S.per==x[0]?' selected':''}>${x[1]}</option>`).join('')}</select></label><label>Начало 2-й смены <input type="time" id="s-st2" value="${S.st2||hm(start2(S))}"></label>${S.st2?'<button data-act="auto2">Считать автоматически</button>':''}</div>
+  <div class="cols">${mk('2–11 классы',{g:5,shift:1},1)}${S.rov?mk('2–11 классы, понедельник',{g:5,shift:1},0):''}${mk('1 класс',{g:1,shift:1},1)}${has2?mk('Вторая смена',{g:6,shift:2},1):''}</div>`}
+function vNorm(){const rows=[1,2,3,4,5,6,7,8,9,10,11].map(g=>`<tr><td>${g}</td><td>${LIM[5][g]}</td><td>${g==1?'нельзя':LIM[6][g]}</td><td>${DAYMAX(g)}${g<5?` (раз в неделю ${DAYMAX(g)+1})`:''}</td><td>${fr(HW[g])} ч</td></tr>`).join('');
+  const sc=(t,h,b)=>`<h2>${t}</h2><div class="scroll"><table><thead><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${b}</tbody></table></div>`,L=(u,t)=>`<li style="padding:6px 0"><a href="${u}">${t}</a></li>`;
+  return sc('Предельная нагрузка',['Класс','5 дней, ч','6 дней, ч','Уроков в день','Домашнее задание'],rows)+
+  `<div class="cols"><section>${sc('Трудность, 1–4 классы',['Предмет','Баллы'],Object.entries(P1).map(([k,v])=>`<tr><td>${k}</td><td>${v}</td></tr>`).join(''))}</section><section>${sc('Трудность, 10–11 классы',['Предмет','Баллы'],Object.entries(P10).map(([k,v])=>`<tr><td>${k}</td><td>${v}</td></tr>`).join(''))}</section></div>`+
+  sc('Трудность, 5–9 классы',['Предмет',5,6,7,8,9],Object.entries(P5).map(([k,v])=>`<tr><td>${k}</td>${v.map(x=>`<td>${x||'–'}</td>`).join('')}</tr>`).join(''))+
+  `<p class="note" style="margin-top:10px">* Предмета нет в шкале, балл взят по аналогии с предметом той же области (п. 190 СанПиН). Его можно изменить в учебном плане класса.</p>
+  <h2>Учебный план: что учтено и что проверить</h2><p>В 2026/27 году обществознание в основной школе осталось только в 9 классе, истории в 5–8 классах 3 часа, иностранного языка в 5 классе 2 часа, в 5 классе введена «Духовно-нравственная культура России» (17 часов за год).</p><p>Часы 1–4 и 5–9 классов сверены с опубликованными планами школ на 2026/27 год. В 10–11 классах сверен технологический профиль, часы остальных профилей и базовая математика проставлены по памяти о ФОП: сверьте их со своим планом. Часть школ ставит в 11 классе 1 час обществознания, по письму Минпросвещения в 2026/27 году там ещё 2 часа. Для шестидневки добавленные часы записаны в «Курс по выбору школы», распределите их сами.</p><p>Не учитываются деление класса на группы и занятость кабинетов, кроме спортзала.</p>
+  <h2>Источники</h2><ul>${L('https://sudact.ru/law/postanovlenie-glavnogo-gosudarstvennogo-sanitarnogo-vracha-rf-ot_1430/sanpin-1.2.3685-21/vi/tablitsa-6.6/','СанПиН 1.2.3685-21, таблица 6.6: нагрузка, перемены, домашние задания')}${L('https://sudact.ru/law/postanovlenie-glavnogo-gosudarstvennogo-sanitarnogo-vracha-rf-ot_1430/sanpin-1.2.3685-21/vi/tablitsa-6.10/','СанПиН 1.2.3685-21, таблицы 6.9–6.11: шкалы трудности')}${L('https://base.garant.ru/414329139/','СП 2.4.2.4283-26, действует с 1 сентября 2026 года вместо СП 2.4.3648-20')}${L('https://legalacts.ru/doc/mr-240331-23-24-gigiena-detei-i-podrostkov-metodicheskie-rekomendatsii/','МР 2.4.0331-23: распределение трудности по дням')}${L('https://pravo.ppt.ru/pismo/minprosveshcheniya-rossii/n-03-320-328915','Письмо Минпросвещения от 02.03.2026 № 03-320 об изменениях в ФОП')}</ul>`}
+/* ---------- Действия ---------- */
+async function solve(){if(busy||!S.classes.length)return;mark();busy=true;sel=null;note='';S.classes.forEach(c=>reset(S,c));draw();$('sum').textContent='Подбираю расписание…';$('pr').style.visibility='visible';
+  const X=solver(S),total=Math.max(120000,X.n*32000),step=3000;
+  for(let k=0;k<total;){const t0=performance.now();while(k<total&&performance.now()-t0<40){X.run(step,14*Math.pow(.25/14,k/total));k+=step}$('pr').value=k/total;await new Promise(r=>setTimeout(r))}
+  X.apply();busy=false;$('pr').style.visibility='hidden';draw()}
+function swap(a,b){const c=cur(),[d,i]=a.split('-').map(Number),[e,j]=b.split('-').map(Number);mark();[c.days[d][i],c.days[e][j]]=[c.days[e][j],c.days[d][i]];c.lock=c.lock.filter(z=>z!=a&&z!=b);sel=null;note='Уроки поменялись местами.';draw()}
+function move(a,e){const c=cur(),[d,i]=a.split('-').map(Number);mark();const[k]=c.days[d].splice(i,1);c.days[e].push(k);c.lock=c.lock.filter(z=>!z.startsWith(d+'-'));sel=null;note='Урок перенесён.';draw()}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||busy)return;const D=b.dataset,c=cur();
+  if(D.tab){S.tab=D.tab;sel=null;note='';draw()}else if(D.cls){S.cur=D.cls;sel=null;note='';draw()}else if(D.day){S.day=+D.day;draw()}
+  else if(D.les){note='';if(!sel){sel=D.les;draw()}else if(sel==D.les){sel=null;draw()}else swap(sel,D.les);document.querySelector(`[data-les="${D.les}"]`)?.focus()}
+  else if(D.put)move(sel,+D.put);
+  else if(D.del){mark();c.plan=c.plan.filter(r=>r.id!=D.del);sync(S,c);draw()}
+  else if(D.act){const A=D.act;
+    if(A=='clear'){sel=null;draw();return}
+    if(A=='lock'){mark();c.lock=c.lock.includes(sel)?c.lock.filter(z=>z!=sel):[...c.lock,sel];sel=null;draw();return}
+    mark();
+    if(A=='addcls'){const g=+$('a-g').value,l=$('a-l').value.trim()||'А';if(S.classes.some(x=>x.g==g&&x.l==l)){hist.pop();note=`Класс ${g}${l} уже есть.`;draw();return}const n=newClass(S,g,l);srt(S);assign(S,true);sync(S,n);S.cur=n.id;S.demo=false;S.tab='class';solve();return}
+    if(A=='delcls'){S.classes=S.classes.filter(x=>x!=c);S.demo=false;S.cur=S.classes[0]?.id||''}
+    if(A=='fresh'){S.classes=[];S.off={};S.demo=false;S.cur=''}
+    if(A=='addrow'){c.plan.push({id:nid(),n:'Курс по выбору школы',h:0,x:1,p:5,t:'Курс по выбору школы 1'});sync(S,c)}
+    if(A=='replan'){c.plan=mkPlan(c.g,c.prof,S.days);c.lock=[];assign(S,true);solve();return}
+    if(A=='reassign'){S.off={};S.classes.forEach(x=>x.plan.forEach(r=>r.t=''));assign(S);solve();return}
+    if(A=='auto2')S.st2='';
+    draw()}});
+document.addEventListener('change',e=>{const t=e.target,D=t.dataset,c=cur();if(busy){draw();return}
+  if(t.id=='a-g'){$('a-l').value=nextL(+t.value);return}if(t.id=='a-l')return;if(t.id=='te'){S.te=t.value;draw();return}
+  mark();note='';const num=(lo,hi)=>Math.min(hi,Math.max(lo,parseFloat(t.value)||lo));
+  if(t.id=='s-days'){S.days=+t.value;S.classes.forEach(x=>{if(x.g==1)return;const df=LIM[S.days][x.g]-tot(x);let r=x.plan.find(q=>q.n=='Курс по выбору школы');if(df&&!r){r={id:nid(),n:'Курс по выбору школы',h:0,x:0,p:5,t:''};x.plan.push(r)}if(r){r.x=Math.max(0,r.x+df);if(!r.x&&!r.h)x.plan=x.plan.filter(q=>q!=r)}x.lock=[]});assign(S,true);S.classes.forEach(x=>sync(S,x));solve();return}
+  if(t.id=='s-start')S.start=t.value||'08:00';if(t.id=='s-len')S.len=num(30,45);if(t.id=='s-big')S.big=t.value;if(t.id=='s-gym')S.gym=Math.round(num(1,9));if(t.id=='s-cap'){S.cap=num(9,36);note='Чтобы применить, нажмите «Распределить учителей заново» на вкладке «Учителя».'}
+  if(t.id=='s-rov')S.rov=t.checked;if(t.id=='s-per')S.per=t.value;if(t.id=='s-st2')S.st2=t.value;
+  if(t.id=='c-shift')c.shift=+t.value;if(t.id=='c-prof'){c.prof=t.value;c.plan=mkPlan(c.g,c.prof,S.days);c.lock=[];assign(S,true);solve();return}
+  if(D.r){const r=c.plan.find(x=>x.id==D.r),f=D.f;if(f=='n'){r.n=t.value.trim()||r.n;r.p=pts(c.g,r.n).p}else if(f=='t')r.t=t.value.trim();else r[f]=f=='p'?num(1,13):Math.round(num(0,12)*2)/2;sync(S,c)}
+  if(D.tn){const n=t.value.trim();if(n&&n!=D.tn){S.classes.forEach(x=>x.plan.forEach(r=>{if(r.t==D.tn)r.t=n}));if(S.off[D.tn]){S.off[n]=[...new Set([...(S.off[n]||[]),...S.off[D.tn]])];delete S.off[D.tn]}if(S.te==D.tn)S.te=n}}
+  if(D.off){const a=S.off[D.off]||[];S.off[D.off]=t.checked?[...a,+D.d]:a.filter(x=>x!=D.d)}
+  const id=t.id;draw();if(id)$(id)?.focus()});
+document.addEventListener('dragstart',e=>{const l=e.target.closest?.('[data-les]');if(l)e.dataTransfer.setData('text/plain',l.dataset.les)});
+document.addEventListener('dragover',e=>{if(e.target.closest?.('.day'))e.preventDefault()});
+document.addEventListener('drop',e=>{const a=e.dataTransfer.getData('text/plain'),l=e.target.closest?.('[data-les]');if(l&&!busy&&/^\d-\d+$/.test(a)){e.preventDefault();if(a!=l.dataset.les)swap(a,l.dataset.les)}});
+function table(sep){const q=s=>{s=String(s);if(/^[=+@\-]/.test(s))s="'"+s;return sep==';'?'"'+s.replace(/"/g,'""')+'"':s.replace(/[\t\n]/g,' ')},R=[['День','Урок',...S.classes.map(c=>c.g+c.l)]];
+  for(let d=0;d<S.days;d++){const n=Math.max(0,...S.classes.map(c=>(c.days[d]||[]).length));for(let i=0;i<n;i++)R.push([DN[d],i+1,...S.classes.map(c=>{const k=(c.days[d]||[])[i];if(!k)return'';const u=info(c,k);return u.n+(u.ts.length?' ('+u.ts.join(', ')+')':'')})])}
+  return R.map(r=>r.map(q).join(sep)).join('\r\n')}
+const flash=(b,t)=>{const o=b.textContent;b.textContent=t;setTimeout(()=>b.textContent=o,1800)};
+$('go').onclick=solve;$('undo').onclick=()=>{if(hist.length&&!busy){S=JSON.parse(hist.pop());sel=null;note='';draw()}};
+$('copy').onclick=async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText(table('\t'));flash(b,'Скопировано')}catch(x){flash(b,'Браузер не разрешил')}};
+if(window.top===window.self){$('print').hidden=false;$('print').onclick=()=>window.print();if(!window.claude){$('save').hidden=false;$('save').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+table(';')],{type:'text/csv'}));a.download='raspisanie.csv';a.click()}}}
+window.claude?.use?.('downloads').then(d=>{if(!d)return;$('save').hidden=false;$('save').onclick=async e=>{const b=e.currentTarget;try{await d.save({filename:'raspisanie.csv',data:'\ufeff'+table(';')})}catch(x){flash(b,'Не сохранено')}}}).catch(()=>{});
+function start(d){let s=d&&d.S;if(!s)try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+  if(s&&s.v==1&&Array.isArray(s.classes)){S=s;draw()}else{S=sample();draw();solve().then(()=>{hist=[];draw()})}}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
+}
+</script></body></html>
