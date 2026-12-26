@@ -245,13 +245,13 @@ function vClass(bad,res){const c=cur();if(!c)return addForm();const q=stat(S,c),
     (sel&&L.length<=mxl?`<button class="les put" data-put="${d}">Сюда, ${L.length+1}-м</button>`:'')+`</section>`}).join('');
   const names=Object.keys(c.g<5?P1:c.g<10?P5:P10),f=fup(c.g,c.prof);
   const plan=c.plan.map(z=>`<tr><td><input class="w" list="subj" id="n-${z.id}" data-r="${z.id}" data-f="n" value="${esc(z.n)}" aria-label="Предмет"></td><td><input type="number" step=".5" min="0" max="12" id="h-${z.id}" data-r="${z.id}" data-f="h" value="${z.h}" aria-label="Обязательные часы"></td><td><input type="number" step=".5" min="0" max="12" id="x-${z.id}" data-r="${z.id}" data-f="x" value="${z.x}" aria-label="Часы школы"></td><td><input type="number" min="1" max="13" id="p-${z.id}" data-r="${z.id}" data-f="p" value="${z.p}" aria-label="Баллы трудности"></td><td><input class="w" list="tch" id="t-${z.id}" data-r="${z.id}" data-f="t" value="${esc(z.t)}" aria-label="Учитель"></td><td><button data-del="${z.id}" aria-label="Удалить ${esc(z.n)}">×</button></td></tr>`).join('');
-  return`<div class="row noprint">${chips}</div>${addForm(c)}
+  return`<div class="row noprint">${chips}</div><div class="row noprint" style="margin-top:10px"><button data-act="plan" style="background:var(--blue);color:#fff">Учебный план ${c.g}${esc(c.l)}: предметы и часы</button></div>${addForm(c)}
   <div class="row noprint" id="tools">${sel?`<button data-act="lock">${c.lock.includes(sel)?'Открепить урок':'Закрепить урок'}</button><button data-act="clear">Снять выбор</button>`:''}</div>
   <p id="msg" class="note">${esc(note)||(sel?'Нажмите второй урок, чтобы поменять их местами.':'Чем розовее урок, тем он труднее. Чтобы поменять два урока местами, нажмите на них по очереди или перетащите.')}</p>
   <div class="week" style="--n:${q.D}">${week}</div>
   <p class="note" style="margin-top:8px">Полоса у дня показывает долю недельной трудности, скобки — рекомендуемый коридор.${c.g==1&&S.per=='sep'?' В сентябре и октябре в 1 классе проводят по 3 урока в день, остальные часы заменяют экскурсиями и играми.':''}</p>
   <div class="cols"><section><h2>Проверка ${c.g}${esc(c.l)}</h2><ul class="chk">${r.map(z=>`<li class="${z.s}"><em>${{ok:'Норма',warn:'Совет',bad:'Нарушение'}[z.s]}</em><div>${esc(z.t)}${z.x?'<br>'+esc(z.x):''}<small>${esc(z.src)}</small></div></li>`).join('')}</ul></section>
-  <section class="noprint"><h2>Учебный план: ${fr(tot(c))} из ${LIM[q.D][c.g]} ч</h2><div class="scroll"><table><thead><tr><th>Предмет</th><th>Обяз.</th><th>Школа</th><th>Баллы</th><th>Учитель</th><th></th></tr></thead><tbody>${plan}</tbody></table></div>
+  <section class="noprint" id="plan"><h2 tabindex="-1">Учебный план ${c.g}${esc(c.l)}: ${fr(tot(c))} из ${LIM[q.D][c.g]} ч</h2><div class="scroll"><table><thead><tr><th>Предмет</th><th>Обяз.</th><th>Школа</th><th>Баллы</th><th>Учитель</th><th></th></tr></thead><tbody>${plan}</tbody></table></div>
   <datalist id="subj">${names.map(n=>`<option value="${esc(n)}">`).join('')}</datalist><datalist id="tch">${Object.keys(tHours(S)).map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
   <div class="row" style="margin-top:10px"><button data-act="addrow">Добавить предмет</button><button data-act="replan">Вернуть план ФОП</button></div>
   <p class="note" style="margin-top:10px">0,5 часа означает урок через неделю или одно полугодие: такие предметы делят одну клетку.</p></section></div>`}
@@ -292,6 +292,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||
   else if(D.put)move(sel,+D.put);
   else if(D.del){mark();c.plan=c.plan.filter(r=>r.id!=D.del);sync(S,c);draw()}
   else if(D.act){const A=D.act;
+    if(A=='plan'){$('plan').scrollIntoView();$('plan').querySelector('h2').focus({preventScroll:true});return}
     if(A=='clear'){sel=null;draw();return}
     if(A=='lock'){mark();c.lock=c.lock.includes(sel)?c.lock.filter(z=>z!=sel):[...c.lock,sel];sel=null;draw();return}
     mark();
