@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Школьные справки и приказы</title>
+<style>
+:root{--bg:#e9eeec;--panel:#fff;--ink:#1d2b28;--mute:#5a6a66;--line:#c9d3d0;--acc:#17604f;--soft:#e0eeea}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,sans-serif}
+header{padding:24px 24px 8px;max-width:1500px;margin:auto}
+h1{font-size:28px;line-height:1.2;margin:0 0 6px}
+header p{margin:0;color:var(--mute);max-width:75ch}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;padding:16px 24px 40px;max-width:1500px;margin:auto;align-items:start}
+section{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:18px;margin-bottom:16px;min-width:0}
+h2{font-size:19px;margin:0 0 12px}
+h3{font-size:16px;margin:16px 0 4px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+label{display:block;font-size:14px;color:var(--mute)}
+input,select,textarea{width:100%;font:inherit;color:var(--ink);background:#fff;border:1px solid #87958f;border-radius:5px;padding:7px 9px;margin-top:3px}
+textarea{min-height:76px;resize:vertical}
+button{font:inherit;border:1px solid var(--acc);background:#fff;color:var(--acc);border-radius:5px;padding:8px 14px;cursor:pointer}
+button:hover{background:var(--soft)}
+button.main,button[aria-pressed=true]{background:var(--acc);color:#fff}
+:focus-visible{outline:3px solid #e0a030;outline-offset:1px}
+.item{display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid #e6ebe9}
+.item label{color:var(--ink);font-size:15px}
+.item select{margin:0}
+.scroll{overflow-x:auto}
+.marks{border-collapse:collapse;min-width:560px;width:100%}
+.marks th{font-size:13px;font-weight:600;text-align:left;color:var(--mute);padding:2px 4px}
+.marks td{padding:3px 4px}
+.marks input{margin:0;padding:6px}
+.hint{font-size:14px;color:var(--mute);margin:6px 0 10px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+#right{position:sticky;top:12px}
+#right section{max-height:calc(100vh - 24px);overflow:auto}
+#doc{background:#fff;border:1px solid var(--line);padding:32px;font:16px/1.45 "Times New Roman",serif;overflow-wrap:anywhere}
+#doc h1{font-size:18px;text-align:center;margin:12px 0}
+#doc h2{font-size:16px;margin:14px 0 4px}
+#doc p{margin:6px 0}
+#doc table{border-collapse:collapse;width:100%;margin:8px 0;font-size:14px}
+#doc td,#doc th{border:1px solid #333;padding:4px 6px;text-align:left;vertical-align:top}
+#doc .c{text-align:center}
+#msg{min-height:1.5em;font-size:14px;color:var(--acc);margin:0}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr);padding:12px}header{padding:18px 14px 4px}#right{position:static}#right section{max-height:none}#doc{padding:18px}}
+@media(max-width:480px){.item{grid-template-columns:1fr;gap:3px}}
+@media print{@page{margin:20mm}body{background:#fff}header,#left,.bar,#msg,#right h2,.hint{display:none}main{display:block;padding:0}#right{position:static}#right section{max-height:none;overflow:visible;border:0;padding:0}#doc{border:0;padding:0}}
+</style>
+</head>
+<body>
+<header>
+<h1>Школьные справки и приказы</h1>
+<p>Заполните форму слева, и текст документа соберётся справа. Данные хранятся только в этом браузере и никуда не отправляются.</p>
+</header>
+<main>
+<div id="left">
+<section><h2>Проверка</h2><div class="grid" id="base"></div></section>
+<section><h2>Что увидели</h2><p class="hint">Отмечайте только то, что действительно проверили. Непроверенные пункты в справку не попадут.</p><div id="checks"></div></section>
+<section><h2>Оценки по классам</h2><p class="hint">Впишите, сколько учеников получили каждую оценку. Проценты посчитаются сами.</p><div class="scroll"><table class="marks"><thead><tr><th>Класс</th><th>«5»</th><th>«4»</th><th>«3»</th><th>«2»</th><th>Качество раньше, %</th><th></th></tr></thead><tbody id="marks"></tbody></table></div><p><button id="add">Добавить класс</button></p></section>
+<section><h2>Ваши наблюдения</h2><div id="notes"></div></section>
+<button id="clear">Очистить форму</button>
+</div>
+<div id="right"><section>
+<h2>Документ</h2>
+<div class="bar" id="tabs"></div>
+<div class="bar"><button class="main" id="word">Скачать для Word</button><button id="copy">Копировать текст</button><button id="print">Печать</button></div>
+<p id="msg" role="status"></p>
+<div id="doc"></div>
+<p class="hint">Это черновик. Проверьте факты и сверьте форму с требованиями вашей школы.</p>
+</section></div>
+</main>
+<script>
+"use strict";
+// предмет: [родительный падеж, особенности предмета]
+const SUBJECTS={
+"Математика":["математики",["Вычислительные навыки","Решение текстовых задач","Геометрические построения и обоснования"]],
+"История":["истории",["Работа с историческими источниками","Работа с картой","Знание дат и причинно-следственных связей"]],
+"Русский язык":["русского языка",["Орфографическая и пунктуационная грамотность","Развитие речи","Работа над ошибками"]],
+"Литература":["литературы",["Анализ художественного текста","Выразительное чтение","Письменные работы и сочинения"]],
+"Иностранный язык":["иностранного языка",["Говорение на уроке","Аудирование","Чтение и письмо"]],
+"Физика":["физики",["Лабораторные работы","Решение задач","Соблюдение техники безопасности"]],
+"Химия":["химии",["Практические работы","Составление уравнений и решение задач","Соблюдение техники безопасности"]],
+"Биология":["биологии",["Лабораторные и практические работы","Работа со схемами и рисунками","Использование наглядности"]],
+"География":["географии",["Работа с картой и атласом","Практические работы","Работа со статистикой"]],
+"Информатика":["информатики",["Практическая работа за компьютером","Алгоритмы и программирование","Соблюдение техники безопасности"]],
+"Физическая культура":["физической культуры",["Двигательная активность на уроке","Учёт групп здоровья","Соблюдение техники безопасности"]],
+"Другой предмет":["",["Предметные умения","Практические работы"]]};
+// id, название, хорошо, частично, плохо, рекомендация
+const CHECKS={
+"Кадры и документы":[
+["kadr","Образование и курсы учителей","Учителя имеют соответствующее образование и своевременно проходят курсы повышения квалификации.","Не все учителя своевременно прошли курсы повышения квалификации.","Курсы повышения квалификации своевременно не пройдены.","Составить график прохождения курсов повышения квалификации."],
+["prog","Рабочие программы и планы","Рабочие программы и календарно-тематические планы имеются и соответствуют требованиям.","В рабочих программах и календарно-тематических планах есть отдельные недочёты.","Рабочие программы и календарно-тематические планы не соответствуют требованиям.","Привести рабочие программы и календарно-тематические планы в соответствие с требованиями."],
+["jour","Ведение журнала","Журналы заполняются своевременно, записи соответствуют планированию.","При ведении журналов встречаются отдельные нарушения.","Журналы заполняются несвоевременно, записи расходятся с планированием.","Устранить замечания по ведению журналов и заполнять их своевременно."]],
+"Уроки":[
+["goal","Цель и структура урока","Цели уроков поставлены чётко, структура уроков логична.","Цели уроков не всегда конкретны, время распределяется не всегда рационально.","Цели уроков не определены, структура уроков нарушена.","Формулировать конкретные и проверяемые цели каждого урока."],
+["meth","Методы и активность учеников","Используются разнообразные методы, ученики активно работают на уроке.","Активные методы используются эпизодически, вовлечены не все ученики.","Преобладает объяснение учителя, ученики пассивны.","Шире применять активные методы и формы работы на уроке."],
+["diff","Работа со слабыми и сильными","Задания подбираются с учётом уровня подготовки учеников.","Дифференцированная работа ведётся нерегулярно.","Дифференцированная работа на уроках не ведётся.","Включать в уроки разноуровневые задания, составить план работы со слабоуспевающими и мотивированными учениками."],
+["feed","Оценивание и обратная связь","Критерии оценивания понятны ученикам, обратная связь даётся регулярно.","Критерии оценивания объясняются не всегда.","Оценивание проводится без понятных критериев, обратная связь отсутствует.","Знакомить учеников с критериями и давать обратную связь на каждом уроке."]],
+"Тетради":[
+["note","Проверка тетрадей","Тетради проверяются регулярно, единые требования соблюдаются.","Тетради проверяются не всегда регулярно.","Тетради не проверяются в установленные сроки.","Проверять тетради в установленные сроки и организовать работу над ошибками."],
+["home","Объём домашних заданий","Объём домашних заданий соответствует нормам.","Объём домашних заданий в отдельных случаях не соответствует нормам.","Объём домашних заданий не соответствует нормам.","Привести объём домашних заданий в соответствие с нормами."]]};
+const BASE=[["subject","Предмет"],["gen","Предмет в родительном падеже (чего?)"],["school","Название школы"],["year","Учебный год","2026/2027"],["from","Начало проверки"],["to","Окончание проверки"],["classes","Какие классы","5–9"],["teachers","Учителя (через запятую)"],["lessons","Сколько уроков посещено"],["director","Директор (Фамилия И. О.)"],["author","Кто проверяет (Фамилия И. О.)"],["post","Должность проверяющего","заместитель директора"],["deadline","Срок устранения замечаний"]];
+const NOTES=[["plus","Что понравилось на уроках"],["minus","Какие трудности увидели"],["rec","Свои рекомендации (каждая с новой строки)"]];
+const DOCS={order1:"Приказ о проверке",visit:"Лист посещения",report:"Справка",order2:"Итоговый приказ"};
+const KEY="school-docs-v1",$=id=>document.getElementById(id);
+const blank=()=>({f:{subject:"Математика",gen:"математики",year:"",post:"заместитель директора"},c:{},m:[["","","","","",""]]});
+let S=blank(),tab="report";
+try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&x.f&&x.c&&Array.isArray(x.m))S=x}catch(e){}
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const v=(k,d="____________")=>esc((S.f[k]||"").trim())||d;
+const date=k=>S.f[k]?S.f[k].split("-").reverse().join("."):"___.___.______";
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const pct=x=>x.toFixed(1).replace(".",",").replace(",0","")+"%";
+const own=()=>(SUBJECTS[S.f.subject]||SUBJECTS["Другой предмет"])[1].map((n,i)=>["s:"+S.f.subject+":"+i,n,`${n}: на достаточном уровне.`,`${n}: требует дополнительного внимания.`,`${n}: на недостаточном уровне.`,`Усилить работу по направлению «${n.charAt(0).toLowerCase()+n.slice(1)}».`]);
+const groups=()=>({...CHECKS,"Особенности предмета":own()});
+const items=()=>Object.values(groups()).flat();
+
+function drawBase(){
+ $("base").innerHTML=BASE.map(([k,l,p])=>{
+  if(k==="subject")return `<label>${l}<select data-f="subject">${Object.keys(SUBJECTS).map(s=>`<option${s===S.f.subject?" selected":""}>${s}</option>`).join("")}</select></label>`;
+  const t=["from","to","deadline"].includes(k)?"date":k==="lessons"?"number":"text";
+  return `<label>${l}<input type="${t}"${t==="number"?' min="0"':""} data-f="${k}" value="${esc(S.f[k])}" placeholder="${p||""}"></label>`}).join("");
+ $("notes").innerHTML=NOTES.map(([k,l])=>`<label>${l}<textarea data-f="${k}">${esc(S.f[k])}</textarea></label>`).join("");
+}
+function drawChecks(){
+ let n=0;
+ $("checks").innerHTML=Object.entries(groups()).map(([g,a])=>`<h3>${g}</h3>`+a.map(i=>{n++;return `<div class="item"><label for="c${n}">${i[1]}</label><select id="c${n}" data-c="${i[0]}">${["Не проверяли","Хорошо","Есть замечания","Плохо"].map((t,j)=>`<option value="${j}"${+(S.c[i[0]]||0)===j?" selected":""}>${t}</option>`).join("")}</select></div>`}).join("")).join("");
+}
+function drawMarks(){
+ const names=["Класс","Пятёрок","Четвёрок","Троек","Двоек","Качество раньше"];
+ $("marks").innerHTML=S.m.map((r,i)=>"<tr>"+r.map((x,j)=>`<td><input aria-label="${names[j]}, строка ${i+1}" ${j?'type="number" min="0"'+(j===5?' max="100" step="0.1"':""):'placeholder="5А"'} data-m="${i},${j}" value="${esc(x)}"></td>`).join("")+`<td><button data-del="${i}" aria-label="Удалить строку ${i+1}">✕</button></td></tr>`).join("");
+}
+function stats(){
+ const rows=S.m.map(r=>{const a=r.slice(1,5).map(x=>Math.max(0,Math.floor(+x)||0)),n=a[0]+a[1]+a[2]+a[3];return{name:r[0],a,n,q:n?(a[0]+a[1])/n*100:0,u:n?(n-a[3])/n*100:0,prev:r[5]===""?null:+r[5]}}).filter(r=>r.n);
+ const a=[0,1,2,3].map(i=>rows.reduce((s,r)=>s+r.a[i],0)),n=a.reduce((x,y)=>x+y,0);
+ return{rows,a,n,q:n?(a[0]+a[1])/n*100:0,u:n?(n-a[3])/n*100:0};
+}
+const lines=k=>(S.f[k]||"").split("\n").map(s=>s.trim()).filter(Boolean).map(esc);
+const ol=a=>a.map((x,i)=>`<p>${i+1}. ${x}</p>`).join("");
+function recs(){
+ const r=items().filter(i=>+S.c[i[0]]>1).map(i=>i[5]);
+ const low=stats().rows.filter(x=>x.a[3]>0).map(x=>esc(x.name)||"без названия");
+ if(low.length)r.push(`Организовать дополнительную работу с неуспевающими учениками (классы: ${low.join(", ")}).`);
+ return r.concat(lines("rec"));
+}
+const head=()=>`<p class="c" align="center"><b>${v("school","Название школы")}</b></p>`;
+const orderHead=t=>head()+`<h1 align="center">ПРИКАЗ</h1><p>«___» ____________ 20___ г. &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; № ______</p><p><b>${t}</b></p>`;
+const sign=()=>`<p><br>Директор ____________ ${v("director")}</p>`;
+const gen=()=>v("gen");
+const period=()=>`с ${date("from")} по ${date("to")}`;
+const who=()=>`${v("post")} ${v("author")}`;
+
+const BUILD={
+order1(){return orderHead(`О проверке состояния преподавания ${gen()}`)+
+`<p>В соответствии с планом внутришкольного контроля на ${v("year")} учебный год, с целью изучения состояния преподавания ${gen()} и качества знаний учащихся</p><p><b>ПРИКАЗЫВАЮ:</b></p>`+
+ol([`Провести ${period()} проверку состояния преподавания ${gen()} в ${v("classes")} классах.`,`Назначить ответственным за проверку: ${who()}.`,`Утвердить план проверки (приложение).`,`Учителям (${v("teachers")}) подготовить рабочие программы, календарно-тематические планы, журналы и тетради учащихся.`,`Ответственному подготовить справку по итогам проверки.`,`Контроль за исполнением приказа оставляю за собой.`])+sign()+
+`<p>С приказом ознакомлены: ____________________________</p><h2>Приложение. План проверки</h2><table border="1"><tr><th>Направление</th><th>Что проверить</th><th>Дата</th></tr>${Object.entries(groups()).map(([g,a])=>`<tr><td>${g}</td><td>${a.map(i=>i[1]).join("; ")}</td><td></td></tr>`).join("")}<tr><td>Результаты</td><td>Успеваемость, качество знаний, итоги контрольных работ</td><td></td></tr></table>`},
+visit(){return head()+`<h1 align="center">Лист посещения урока</h1><p>Предмет: ${esc(S.f.subject)}</p><p>Дата: ____________ Класс: ________ Урок №: ____</p><p>Учитель: ______________________________</p><p>Учеников по списку: ______ Присутствует: ______</p><p>Тема урока: ________________________________________</p><p>Цель посещения: изучение состояния преподавания ${gen()}</p><table border="1"><tr><th>Что смотрим</th><th>Хорошо</th><th>Есть замечания</th><th>Плохо</th><th>Заметки</th></tr>${[...CHECKS["Уроки"],...CHECKS["Тетради"],...own()].map(i=>`<tr><td>${i[1]}</td><td></td><td></td><td></td><td></td></tr>`).join("")}</table><p>Что удалось: ________________________________________</p><p>Над чем работать: ____________________________________</p><p>Рекомендации: _______________________________________</p><p><br>Посетил(а): ____________ ${v("author")}</p><p>Учитель ознакомлен(а): ____________</p>`},
+report(){
+ const s=stats(),done=items().filter(i=>+S.c[i[0]]>0);
+ let h=head()+`<h1 align="center">СПРАВКА<br>о состоянии преподавания ${gen()} в ${v("classes")} классах</h1><p><b>Сроки проверки:</b> ${period()}</p><p><b>Цель:</b> изучить состояние преподавания ${gen()} и качество знаний учащихся.</p><p><b>Проверку провёл(а):</b> ${who()}</p><p><b>Учителя:</b> ${v("teachers")}</p>`;
+ h+=`<p>Согласно плану внутришкольного контроля на ${v("year")} учебный год проведена проверка состояния преподавания ${gen()}.`+(+S.f.lessons>0?` Количество посещённых уроков: ${v("lessons")}.`:"")+`</p>`;
+ for(const [g,a] of Object.entries(groups())){const t=a.filter(i=>+S.c[i[0]]>0).map(i=>i[1+ +S.c[i[0]]]);if(t.length)h+=`<h2>${g}</h2><p>${t.join(" ")}</p>`}
+ if(lines("plus").length)h+=`<h2>Положительный опыт</h2><p>${lines("plus").join("<br>")}</p>`;
+ if(lines("minus").length)h+=`<h2>Выявленные трудности</h2><p>${lines("minus").join("<br>")}</p>`;
+ if(s.n){h+=`<h2>Результаты обучения</h2><table border="1"><tr><th>Класс</th><th>Учеников</th><th>«5»</th><th>«4»</th><th>«3»</th><th>«2»</th><th>Успеваемость</th><th>Качество</th><th>Изменение качества</th></tr>`+s.rows.map(r=>{const d=r.prev===null?null:Math.round((r.q-r.prev)*10)/10;return `<tr><td>${esc(r.name)}</td><td>${r.n}</td>${r.a.map(x=>`<td>${x}</td>`).join("")}<td>${pct(r.u)}</td><td>${pct(r.q)}</td><td>${d===null?"–":(d>0?"+":d<0?"−":"")+pct(Math.abs(d)).replace("%"," п. п.")}</td></tr>`}).join("")+`<tr><th>Всего</th><td>${s.n}</td>${s.a.map(x=>`<td>${x}</td>`).join("")}<td>${pct(s.u)}</td><td>${pct(s.q)}</td><td></td></tr></table>`;
+ if(s.rows.length>1){const o=[...s.rows].sort((a,b)=>b.q-a.q),b=o[0],w=o[o.length-1];if(b.q!==w.q)h+=`<p>Самое высокое качество знаний: ${esc(b.name)||"____"} (${pct(b.q)}), самое низкое: ${esc(w.name)||"____"} (${pct(w.q)}).</p>`}}
+ const good=done.filter(i=>+S.c[i[0]]===1).map(i=>i[1].toLowerCase()),bad=done.filter(i=>+S.c[i[0]]>1).map(i=>i[1].toLowerCase()),c=[];
+ if(good.length)c.push(`Сильные стороны: ${good.join("; ")}.`);
+ if(bad.length)c.push(`Требуют внимания: ${bad.join("; ")}.`);
+ if(s.n)c.push(`Успеваемость составляет ${pct(s.u)}, качество знаний – ${pct(s.q)}.`);
+ h+=`<h2>Выводы</h2>`+(c.length?ol(c):"<p>Отметьте проверенные пункты и внесите оценки, чтобы получить выводы.</p>");
+ const r=recs();
+ h+=`<h2>Рекомендации</h2>`+(r.length?ol(r)+(S.f.deadline?`<p>Срок исполнения: до ${date("deadline")}.</p>`:""):"<p>____________________________________________</p>");
+ return h+`<p><br>${cap(v("post"))} ____________ ${v("author")}</p><p>Дата: ____________</p><p>Со справкой ознакомлены: ____________________________</p>`},
+order2(){
+ const s=stats(),r=recs();
+ return orderHead(`Об итогах проверки состояния преподавания ${gen()}`)+`<p>На основании справки по итогам проверки, проведённой ${period()} в ${v("classes")} классах`+(s.n?` (успеваемость – ${pct(s.u)}, качество знаний – ${pct(s.q)})`:"")+`,</p><p><b>ПРИКАЗЫВАЮ:</b></p>`+
+ ol(["Принять к сведению справку о состоянии преподавания "+gen()+".",`Учителям (${v("teachers")}) в срок до ${date("deadline")}:`+(r.length?r.map((x,i)=>`<br>2.${i+1}. ${x}`).join(""):" ____________________________"),`Рассмотреть итоги проверки на заседании методического объединения.`,`Ответственному (${who()}) проверить выполнение рекомендаций.`,`Контроль за исполнением приказа оставляю за собой.`])+sign()+`<p>С приказом ознакомлены: ____________________________</p>`}
+};
+function show(){
+ $("tabs").innerHTML=Object.entries(DOCS).map(([k,t])=>`<button data-tab="${k}" aria-pressed="${k===tab}">${t}</button>`).join("");
+ $("doc").innerHTML=BUILD[tab]();
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){$("msg").textContent="Браузер не сохраняет данные: скачайте документ до закрытия страницы."}}
+function redraw(){drawBase();drawChecks();drawMarks();show()}
+$("left").addEventListener("input",e=>{
+ const d=e.target.dataset;
+ if(d.f){S.f[d.f]=e.target.value;
+  if(d.f==="subject"){S.f.gen=SUBJECTS[e.target.value][0];document.querySelector('[data-f="gen"]').value=S.f.gen;drawChecks()}}
+ else if(d.c)S.c[d.c]=+e.target.value;
+ else if(d.m){const [i,j]=d.m.split(",");S.m[i][j]=e.target.value}
+ save();$("doc").innerHTML=BUILD[tab]();
+});
+$("marks").addEventListener("click",e=>{const b=e.target.closest("[data-del]");if(!b)return;S.m.splice(+b.dataset.del,1);if(!S.m.length)S.m=blank().m;save();drawMarks();show()});
+$("add").onclick=()=>{S.m.push(["","","","","",""]);save();drawMarks();document.querySelector(`[data-m="${S.m.length-1},0"]`).focus()};
+$("clear").onclick=()=>{if(confirm("Удалить всё, что введено в форму?")){S=blank();save();redraw()}};
+$("tabs").addEventListener("click",e=>{const b=e.target.closest("[data-tab]");if(b){tab=b.dataset.tab;show();document.querySelector(`[data-tab="${tab}"]`).focus()}});
+$("word").onclick=()=>{
+ const html=`<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><style>@page{size:21cm 29.7cm;margin:2cm 1.5cm 2cm 3cm}body{font:14pt "Times New Roman"}h1{font-size:14pt;text-align:center}h2{font-size:14pt}p{margin:4pt 0}table{border-collapse:collapse;width:100%}td,th{border:1px solid #000;padding:3pt;font-size:11pt}</style></head><body>${$("doc").innerHTML}</body></html>`;
+ const a=document.createElement("a"),u=URL.createObjectURL(new Blob(["\ufeff",html],{type:"application/msword"}));
+ a.href=u;a.download=`${DOCS[tab]} - ${S.f.subject}.doc`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000);
+ $("msg").textContent="Файл скачан. Его можно открыть и править в Word.";
+};
+$("copy").onclick=async()=>{try{await navigator.clipboard.writeText($("doc").innerText);$("msg").textContent="Текст скопирован."}catch(e){$("msg").textContent="Не получилось скопировать. Выделите текст документа и нажмите Ctrl+C."}};
+$("print").onclick=()=>print();
+redraw();
+</script>
+</body>
+</html>
